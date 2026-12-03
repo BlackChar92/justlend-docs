@@ -34,6 +34,10 @@ not_in_nav: |
     /developers/apis/agent-acceptance-latest.json
     /developers/abis/*.json
 
+# Load these as theme templates without publishing their raw source.
+exclude_docs: |
+    /overrides/
+
 nav:
     - GETTING STARTED:
         - Overview: getting_started/overview.md

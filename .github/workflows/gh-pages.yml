@@ -55,6 +55,7 @@ jobs:
     - name: Verify published documentation and assets
       run: |
         test -f site/.nojekyll
+        test ! -e site/overrides
         test -f site/.well-known/security.txt
         cmp docs/.well-known/security.txt site/.well-known/security.txt
         test -f site/ai_support/cli_and_sdk.md
