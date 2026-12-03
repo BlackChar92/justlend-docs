@@ -271,6 +271,31 @@ See [Comptroller](supply_and_borrow_market/comptroller.md) for Comptroller detai
 
 See [SBMV2](supply_and_borrow_market/sbmV2.md) for more details.
 
+### bStock on BSC
+
+| bStock | Share Symbol | Vault Address | BscScan |
+| --- | --- | --- | --- |
+| SOXLB | `jbSOXLB` | `0x14B600755ea86265AcF68031067200c8e2193E72` | [Contract](https://bscscan.com/address/0x14B600755ea86265AcF68031067200c8e2193E72) |
+| SPCXB | `jbSPCXB` | `0x71bE2CdFFeE7B6F09a64E9d4f68053A19eB118E4` | [Contract](https://bscscan.com/address/0x71bE2CdFFeE7B6F09a64E9d4f68053A19eB118E4) |
+| CRCLB | `jbCRCLB` | `0x75b451B1c20e6B621Dd0852cE68bc6EA8795294b` | [Contract](https://bscscan.com/address/0x75b451B1c20e6B621Dd0852cE68bc6EA8795294b) |
+| SNDKB | `jbSNDKB` | `0x30ca60A804af3853B85dE11c6E9D11Ce04561B0E` | [Contract](https://bscscan.com/address/0x30ca60A804af3853B85dE11c6E9D11Ce04561B0E) |
+| MSTRB | `jbMSTRB` | `0x0a4723e502407Cf9E466150A619a911f83342c00` | [Contract](https://bscscan.com/address/0x0a4723e502407Cf9E466150A619a911f83342c00) |
+| NVDAB | `jbNVDAB` | `0x52C617A7E1FfA6D83b0c022da59248b04C416565` | [Contract](https://bscscan.com/address/0x52C617A7E1FfA6D83b0c022da59248b04C416565) |
+| TSLAB | `jbTSLAB` | `0xA321cE43c42924EaCdF6Ca4a5d17351cac783792` | [Contract](https://bscscan.com/address/0xA321cE43c42924EaCdF6Ca4a5d17351cac783792) |
+| QQQB | `jbQQQB` | `0xdb824538fCBc5908Ffae4dB0f1cab1D71ec18967` | [Contract](https://bscscan.com/address/0xdb824538fCBc5908Ffae4dB0f1cab1D71ec18967) |
+| INTCB | `jbINTCB` | `0xF39c1113add6f9d7E74aF4a003169F294F722DE6` | [Contract](https://bscscan.com/address/0xF39c1113add6f9d7E74aF4a003169F294F722DE6) |
+| SKHYB | `jbSKHYB` | `0x1713F42374c52f8c26896E868Dc9cB31e19BF6Df` | [Contract](https://bscscan.com/address/0x1713F42374c52f8c26896E868Dc9cB31e19BF6Df) |
+| MUB | `jbMUB` | `0xC1250c76048DB74Ac80EaF77A9081B27b62097CA` | [Contract](https://bscscan.com/address/0xC1250c76048DB74Ac80EaF77A9081B27b62097CA) |
+| KORUB | `jbKORUB` | `0xEF2Afb0A84a15E2e7B22082D5eA662CC95Ba3B39` | [Contract](https://bscscan.com/address/0xEF2Afb0A84a15E2e7B22082D5eA662CC95Ba3B39) |
+| SOXSB | `jbSOXSB` | `0x63f273029BEFB62dF19025Ab93Cc27ac532EFE66` | [Contract](https://bscscan.com/address/0x63f273029BEFB62dF19025Ab93Cc27ac532EFE66) |
+| SNXXB | `jbSNXXB` | `0x218e8935B27d37462Da1983cD76E1657B87900ac` | [Contract](https://bscscan.com/address/0x218e8935B27d37462Da1983cD76E1657B87900ac) |
+| GOOGLB | `jbGOOGLB` | `0xAB8b013AF48bF09390198047781ed2F9F091B7E5` | [Contract](https://bscscan.com/address/0xAB8b013AF48bF09390198047781ed2F9F091B7E5) |
+| MRNAB | `jbMRNAB` | `0x4FBc4b2b584aFe4d7ABFC4C167ca88F316B9189c` | [Contract](https://bscscan.com/address/0x4FBc4b2b584aFe4d7ABFC4C167ca88F316B9189c) |
+| AMDB | `jbAMDB` | `0xF0Da786a660D080f496aBd236e549f8597aDAB03` | [Contract](https://bscscan.com/address/0xF0Da786a660D080f496aBd236e549f8597aDAB03) |
+| BEB | `jbBEB` | `0x45C2FB8040E440A09138e93d1208ea18769dD9d8` | [Contract](https://bscscan.com/address/0x45C2FB8040E440A09138e93d1208ea18769dD9d8) |
+| TQQQB | `jbTQQQB` | `0x9d59c5239f8C3B9E08f704983B0f2520b36944F7` | [Contract](https://bscscan.com/address/0x9d59c5239f8C3B9E08f704983B0f2520b36944F7) |
+| NBISB | `jbNBISB` | `0xa3Bd3f54ffe415CaC0444a2e4018Edd733FE89cb` | [Contract](https://bscscan.com/address/0xa3Bd3f54ffe415CaC0444a2e4018Edd733FE89cb) |
+
 
 ## Staked TRX
 
