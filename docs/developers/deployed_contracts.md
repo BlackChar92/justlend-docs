@@ -273,6 +273,10 @@ See [SBMV2](supply_and_borrow_market/sbmV2.md) for more details.
 
 ### bStock on BSC
 
+| Component | Contract | Address | BscScan |
+| --- | --- | --- | --- |
+| Market Entrypoint | `MoolahProxy` | `0x96086587fa22549431247B6A53c09C3421aF6652` | [Contract](https://bscscan.com/address/0x96086587fa22549431247B6A53c09C3421aF6652) |
+
 | bStock | Share Symbol | Vault Address | BscScan |
 | --- | --- | --- | --- |
 | SOXLB | `jbSOXLB` | `0x14B600755ea86265AcF68031067200c8e2193E72` | [Contract](https://bscscan.com/address/0x14B600755ea86265AcF68031067200c8e2193E72) |
