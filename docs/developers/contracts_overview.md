@@ -19,7 +19,7 @@ JustLend Protocol contracts are divided in these repositories:
 
 * **Supply and Borrow Market:** contains core contracts for JustLend, including logic for supply and borrow market (SBM), supply and borrow market V2 (SBM V2), interest rate model, governance, price oracle and comptroller.
   * **SBM:** enables supplying of crypto assets as collateral in order to borrow the base asset. Accounts can also earn interest by supplying the base asset to the protocol.
-  * **SBM V2:** an isolated-collateral lending protocol with a dual-layer structure of Vaults and Markets, along with an Adaptive Curve Interest Rate Model (IRM) for dynamic rate adjustment.
+  * **SBM V2:** an isolated-collateral lending protocol with a dual-layer structure of Vaults and Markets, along with an Adaptive Curve Interest Rate Model (IRM) for dynamic rate adjustment. SBM V2 also supports bStock on BNB Smart Chain, its first Real-World Asset (RWA) market, where eligible users can supply tokenized U.S. stocks and ETFs to earn lending yield.
   * **Interest Rate Model:** users with a positive balance of the base asset earn interest, denominated in the base asset, based on a supply rate model.
   * **Price-Oracle:** contains the price oracle contracts we support, along with the logic validation for prices returned by these oracles.
   * **Governance:** contracts used for proposing, voting and executing proposals.
@@ -64,13 +64,14 @@ For the selected Mainnet pointers, see [address verification methods](deployed_c
 `Comptroller:` the Comptroller contract is the central contract for each lending pool. It contains functionality central to borrowing activity in the pool like supplying and borrowing assets and liquidations.
 
 
-### There are 5 categories of core repository contracts in SBM V2:
+### There are 6 categories of core repository contracts in SBM V2:
 
 * Moolah Market
 * Moolah Vault
 * TRX Provider
 * Resilient Oracle
 * Interest Rate Model
+* bStock on BSC
 
 #### Moolah Market
 `Moolah Market:` the Moolah Lending Market adopts an isolated-collateral lending protocol, where each market supports a single collateral asset paired with a single borrowable asset.
@@ -86,6 +87,9 @@ For the selected Mainnet pointers, see [address verification methods](deployed_c
 
 #### Interest Rate Model
 `IRM:` the Adaptive Curve Interest Rate Model. It builds upon the Jump Curve model used in JustLend V1, but adds dynamic adaptability, allowing real-time rate adjustments to keep market utilization near an optimal level.
+
+#### bStock on BSC
+`bStock:` each supported bStock on SBM V2 has its own Vault contract on BNB Smart Chain. When eligible users supply a bStock, such as SOXLB, to its Vault, the Vault issues a share token, such as `jbSOXLB`, representing their share of the pooled assets.
 
 
 ## **Staked TRX Contracts**
