@@ -27,6 +27,8 @@ JustLend SBM V2 is a fully upgraded decentralized lending protocol built on the 
 * **Resilient Oracle** aggregates multiple price feeds (up to three per token) to ensure reliable and accurate price data for the protocol. 
 * **Interest Rate Model (IRM)** dynamically adjusts borrowing and supply rates in real time to maintain market utilization near the optimal level. 
 
+In addition, SBMV2 also supports BNB Smart Chain (BSC). See [bStock](https://docs.justlend.org/getting_started/concepts/bStock/) on BSC for details.
+
 The source code is available on [Github](https://github.com/justlend).
 
 !!! note "Naming & related pages"
