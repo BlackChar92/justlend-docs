@@ -47,7 +47,7 @@ The staking APY fluctuates with the changes in voting rewards and the Energy ren
 * **Stake TRX:**
     * Navigate to the "Staked TRX" page, you will see the latest Staked APY;
     * Specify the amount you want to stake, click 「Stake Now」;
-    * Cofirm the transaction, then you will receive a proportionate amount of sTRX as the receipt.
+    * Confirm the transaction, then you will receive a proportionate amount of sTRX as the receipt.
 
 * **Unstake TRX:**
     * Unstake on JustLend: Click the 「unstake」 tab, enter the amount of sTRX you want to unstake, and then confirm the transaction;
