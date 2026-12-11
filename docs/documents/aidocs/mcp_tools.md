@@ -770,7 +770,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 | `page` | <code>number (min 0, max 9007199254740991)</code> | — |  | Page number (0-indexed). Default: 0 |
 | `pageSize` | <code>number (> 0, max 9007199254740991)</code> | — |  | Results per page. Default: 10 |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
-| `eventCursor` | <code>string</code> | — |  | Optional opaque continuation cursor from a prior response's cursor field (a TronGrid event fingerprint/next-link or a server-issued evtcur:v1 continuation cursor) to paginate an on-chain event scan |
+| `eventCursor` | <code>string</code> | — |  | Optional opaque continuation cursor from a prior response's cursor field (a TronGrid event fingerprint/next-link or a server-issued continuation cursor) to paginate an on-chain event scan |
 
 ### `get_energy_rent_info`
 
