@@ -760,7 +760,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **User Energy Rental Orders**
 - **Side effect**: 🟢 Read-only (Safe / Network Read)
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Get a user's energy rental orders from JustLend. Can filter by role: 'renter' (orders where user is renting out), 'receiver' (orders where user receives energy), or 'all'. On Nile, when eventCursor is provided, or when the mainnet backend API fails, uses paginated on-chain RentResource event scanning and explicitly reports completeness ('complete' | 'incomplete'), reachedEnd, isResumedSlice, and next cursor. Resumed eventCursor slices always report total=null and receiverTotal=null (use scannedOrderCount/scannedReceiverOrderCount and merge across slices).
+- **Description**: Get a user's energy rental orders from JustLend. Can filter by role: 'renter' (orders where user is renting out), 'receiver' (orders where user receives energy), or 'all'. On Nile, when eventCursor is provided, or when the mainnet backend API fails on page 0, uses paginated on-chain RentResource event scanning and explicitly reports completeness ('complete' | 'incomplete'), hasMore, reachedEnd, isResumedSlice, and the next opaque continuation cursor. Incomplete or resumed event-stream slices report total=null and receiverTotal=null (use scannedOrderCount/scannedReceiverOrderCount and pass cursor as eventCursor to continue without switching data sources or losing orders across pageSize changes).
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
@@ -770,7 +770,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 | `page` | <code>number (min 0, max 9007199254740991)</code> | — |  | Page number (0-indexed). Default: 0 |
 | `pageSize` | <code>number (> 0, max 9007199254740991)</code> | — |  | Results per page. Default: 10 |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
-| `eventCursor` | <code>string</code> | — |  | Optional TronGrid event fingerprint cursor to resume an incomplete on-chain event fallback scan |
+| `eventCursor` | <code>string</code> | — |  | Optional opaque continuation cursor from a prior response's cursor field (a TronGrid event fingerprint/next-link or a server-issued evtcur:v1 continuation cursor) to paginate an on-chain event scan |
 
 ### `get_energy_rent_info`
 
