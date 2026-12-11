@@ -767,8 +767,8 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 |-------|------|:--------:|---------|-------------|
 | `address` | <code>string (pattern /^T[1-9A-HJ-NP-Za-km-z]{33}$/)</code> | — |  | Address to query. Default: configured wallet |
 | `type` | <code>enum(renter &#124; receiver &#124; all)</code> | — |  | Filter by role. Default: all |
-| `page` | <code>number</code> | — |  | Page number (0-indexed). Default: 0 |
-| `pageSize` | <code>number</code> | — |  | Results per page. Default: 10 |
+| `page` | <code>number (min 0, max 9007199254740991)</code> | — |  | Page number (0-indexed). Default: 0 |
+| `pageSize` | <code>number (> 0, max 9007199254740991)</code> | — |  | Results per page. Default: 10 |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
 | `eventCursor` | <code>string</code> | — |  | Optional TronGrid event fingerprint cursor to resume an incomplete on-chain event fallback scan |
 
@@ -805,7 +805,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **Rent Energy**
 - **Side effect**: 🔴 On-chain transaction — may move assets or change allowances, collateral membership, votes, or protocol state. Builds a transaction, requires wallet signing, and may broadcast; explicit human confirmation (HITL) is required before execution.
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Rent energy from JustLend for a specified receiver address. Automatically calculates TRX needed from verified live on-chain parameters and rates (fails closed if live inputs cannot be verified). For NEW rentals: durationHours is required (minimum 1 hour), minimum energy is 300,000. For RENEWALS (existing active rental to the same receiver): durationHours is OPTIONAL and ADDITIVE — omit or pass 0 to keep the existing order's remaining duration, or pass > 0 to ADD extra hours onto the remaining duration (totalDuration = existingRemaining + durationHours, included in renewal prepayment). Minimum energy for renewal is 50,000. Always preview first with calculate_energy_rental_price (passing receiverAddress and the same durationHours — forward rentEnergyParams including durationHours and maxPrepaymentTrx, never totalDurationHours) and confirm added duration, total duration, and prepayment cap before calling rent_energy. Execution aborts BEFORE signing if the live required prepayment exceeds maxPrepaymentTrx. Pre-checks: rental not paused, amount within limits, live prepayment <= maxPrepaymentTrx, sufficient TRX balance.
+- **Description**: Rent energy from JustLend for a specified receiver address. Automatically calculates TRX needed from verified live on-chain parameters and rates (fails closed if live inputs cannot be verified). For NEW rentals: durationHours is required (minimum 1 hour), minimum energy is 300,000. For RENEWALS (existing active rental to the same receiver): durationHours is OPTIONAL and ADDITIVE — omit or pass 0 to keep the existing order's remaining duration, or pass > 0 to ADD extra hours onto the remaining duration (totalDuration = existingRemaining + durationHours, included in renewal prepayment). Minimum energy for renewal is 50,000. Always preview first with calculate_energy_rental_price (passing receiverAddress and the same durationHours — forward rentEnergyParams including durationHours, maxPrepaymentTrx, and expectedIsRenewal, never totalDurationHours) and confirm order type, added duration, total duration, and prepayment cap before calling rent_energy. Execution aborts BEFORE signing if live order existence disagrees with expectedIsRenewal or if live required prepayment exceeds maxPrepaymentTrx. Pre-checks: rental not paused, expectedIsRenewal matches on-chain order state, amount within limits, live prepayment <= maxPrepaymentTrx, sufficient TRX balance.
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
@@ -814,6 +814,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 | `energyAmount` | <code>number (min 50000)</code> | ✅ |  | Amount of energy to rent (minimum 300,000 for new rental, minimum 50,000 for renewal) |
 | `durationHours` | <code>number (min 0)</code> | — |  | Rental duration in hours. Required for NEW rentals (minimum 1 hour). For RENEWALS: optional ADDITIONAL hours added to the existing order's remaining duration (0 or omitted = keep current remaining duration; > 0 extends total duration and increases renewal prepayment; required > 0 if expired). |
 | `maxPrepaymentTrx` | <code>number (min 0)</code> | ✅ |  | User-confirmed maximum TRX prepayment ceiling from calculate_energy_rental_price (e.g. rentEnergyParams.maxPrepaymentTrx). Aborts before signing if live prepayment exceeds this cap. |
+| `expectedIsRenewal` | <code>boolean</code> | ✅ |  | Whether the confirmed preview was a renewal (true) or a new rental (false), matching calculate_energy_rental_price's isRenewal / rentEnergyParams.expectedIsRenewal. Aborts before signing if on-chain order state changed since preview. |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
 
 ### `return_energy_rental`
