@@ -454,14 +454,14 @@ npm run dev
 
 | Tool | Description | Write? |
 |------|-------------|--------|
-| `get_energy_rental_dashboard` | Market data: TRX price, exchange rate, APY, energy per TRX | No |
-| `get_energy_rental_params` | On-chain params: fees, limits, pause status, usage charge ratio (in `v1.1.4+`: fails closed with explicit per-field `fieldSources`) | No |
-| `calculate_energy_rental_price` | Read-only cost estimate (for renewals, `durationHours` is optional and **additive** onto remaining duration). On `v1.1.3`, a successful result is not proof of live inputs — see the [version-specific fallback warning](../developers/energy_rental.md#2-estimate-the-full-new-rental-prepayment-read-only); `v1.1.4+` fails closed with per-field `sources` and previews added/total renewal duration | No |
-| `get_energy_rental_rate` | Current rental rate for a given TRX amount (`v1.1.4+`: fails closed and reports `source` / `isFallback`) | No |
-| `get_user_energy_rental_orders` | User's rental orders (`renter`, `receiver`, or `all`); `v1.1.4+` paginates event fallback via `fingerprint`/`eventCursor` and reports explicit `complete` / `completeness` / `cursor` | No |
-| `get_energy_rent_info` | On-chain rental info for a renter-receiver pair (`v1.1.4+`: fails closed on read errors instead of returning `hasActiveRental: false`) | No |
+| `get_energy_rental_dashboard` | Market data: TRX price, exchange rate, APY, energy per TRX (`v1.1.4+`: on Nile or API outage, reads only `energyStakePerTrx`/`energyLimit` with `isFallback: true`, `isPartial: true`, and `null` for unread `unknownFields`) | No |
+| `get_energy_rental_params` | On-chain params: fees, limits, pause status, usage charge ratio (`v1.1.4+`: fails closed on mainnet and Nile with explicit per-field `fieldSources`) | No |
+| `calculate_energy_rental_price` | Read-only cost estimate (for renewals, `durationHours` is optional and **additive** onto remaining duration). On `v1.1.3`, a successful result is not proof of live inputs — see the [version-specific fallback warning](../developers/energy_rental.md#2-estimate-the-full-new-rental-prepayment-read-only); `v1.1.4+` fails closed with per-field `sources` and returns additive `durationHours` + `rentEnergyParams` alongside `totalDurationHours` | No |
+| `get_energy_rental_rate` | Current rental rate for a given TRX amount (`v1.1.4+`: requires both `_rentalRate` and `_stableRate` on Market Proxy; fails closed if either read fails) | No |
+| `get_user_energy_rental_orders` | User's rental orders (`renter`, `receiver`, or `all`); `v1.1.4+` paginates event fallback via `fingerprint`/`eventCursor`, skips backend API on Nile, and keeps `total: null` / `complete: false` / `isResumedSlice: true` on resumed slices | No |
+| `get_energy_rent_info` | On-chain rental info for a renter-receiver pair (`v1.1.4+`: validates exact 3-word ABI payloads and fails closed on read errors instead of returning `hasActiveRental: false`) | No |
 | `get_return_rental_info` | Return/cancel estimation (refund, remaining rent, daily cost; `v1.1.4+` marks unverified breakdown fields `null`/`unknownFields` when the API is unavailable) | No |
-| `rent_energy` | Rent energy for a receiver (with balance, pause, limit checks). For new rentals `durationHours` is required (min 1h); for renewals `durationHours` is optional and **additive** (`0`/omitted keeps existing remaining duration; `> 0` adds hours onto remaining duration and increases prepayment — preview with `calculate_energy_rental_price` first) | **Yes** |
+| `rent_energy` | Rent energy for a receiver (with balance, pause, limit checks). For new rentals `durationHours` is required (min 1h); for renewals `durationHours` is optional and **additive** (`0`/omitted keeps existing remaining duration; `> 0` adds hours onto remaining duration and increases prepayment — preview with `calculate_energy_rental_price` first and forward its `durationHours` / `rentEnergyParams`, not `totalDurationHours`) | **Yes** |
 | `return_energy_rental` | Cancel an active rental (with active order check) | **Yes** |
 | `get_energy_purchase_config` | Load live direct-purchase limits, durations, prices, and pool capacity | No |
 | `quote_energy_purchase` | Obtain an authoritative quote without creating or paying for an order | No |

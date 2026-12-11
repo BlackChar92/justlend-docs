@@ -33,7 +33,7 @@ It also works as a standalone **CLI tool** for quick market checks directly from
 
 - **Market Data**: Real-time APYs (including mining rewards), TVL, utilization rates for all markets
 - **Protocol Dashboard**: Total supply, borrow volume, TVL, and user count across the protocol
-- **Account Analysis**: Health factor monitoring, liquidation risk assessment, balance queries
+- **Account Analysis**: On-chain Comptroller liquidity/shortfall liquidation risk checks, API position data, and balance queries
 - **Token Balances**: Query native TRX and TRC20 token balances (USDT, USDD, USDC, BTC, ETH, SUN, WIN, etc.)
 - **Token Allowances**: Check TRC20 approval status for JustLend contracts
 
@@ -101,18 +101,21 @@ The `npm install` command above must be run **inside the cloned repository**; it
 
 ## Configuration
 
-Create a `.env` file (or use `install.sh`):
+Create a `.env` file in the `justlend-skills` install directory (or use `install.sh`). The server loads `<justlend-skills>/.env` relative to the script path regardless of your client's working directory; explicit client `env` entries override `.env`:
 
 ```env
 # Required — get from https://www.trongrid.io/
 TRONGRID_API_KEY=your_trongrid_api_key
 
 # Network: mainnet (default) or nile (testnet)
-# Switches TronGrid RPC, Comptroller & shortcut addresses, and JustLend API host
+# On nile, on-chain RPC tools work out of the box; REST API tools require JUSTLEND_API_HOST.
 NETWORK=mainnet
+
+# Optional custom JustLend REST API host (required on nile for REST-backed tools)
+# JUSTLEND_API_HOST=
 ```
 
-Setting `NETWORK=nile` routes RPC calls to `https://nile.trongrid.io`, swaps the Comptroller and all 8 shortcut contract addresses to Nile testnet deployments, and targets `https://nileapi.justlend.org` (optionally overridable via `JUSTLEND_API_HOST`). Any value other than `mainnet` or `nile` fails with `invalid_input`.
+Setting `NETWORK=nile` routes RPC calls to `https://nile.trongrid.io` and swaps the Comptroller and all 8 shortcut contract addresses to Nile testnet deployments (`get_account_summary`, `get_trx_balance`, `get_token_balance`, `check_allowance`, `get_supported_markets` work out of the box on Nile). Because JustLend does not operate a public Nile REST API host, REST-backed tools (`get_all_markets`, `get_dashboard`, `get_jtoken_details`, `get_account_data_from_api`) fail fast with `invalid_input` on Nile unless `JUSTLEND_API_HOST` is explicitly set. Any `NETWORK` value other than `mainnet` or `nile` fails with `invalid_input`.
 
 ### Client Configuration
 
@@ -302,12 +305,12 @@ Pin schema major `1`. Input types and required flags come from each tool's `inpu
 
 | Tool | Input (· required) | Business `result` output (actual fields) |
 |------|--------------------|------------------------------------------|
-| `get_all_markets` | _(none)_ | Array of `{ symbol, jToken, supplyAPY, totalSupplyAPY, borrowAPY, tvlUSD }` (+ optional `miningAPY`, `miningRewardPerDay`, `stakingAPY`) |
-| `get_dashboard` | _(none)_ | Raw `data` object returned by `/justlend/markets/dashboard` (protocol supply/borrow/TVL/user counters) |
+| `get_all_markets` | _(none)_ | Array of `{ symbol, jToken, supplyAPY, totalSupplyAPY, borrowAPY, tvlUSD }` (+ optional `miningAPY`, `miningRewardPerDay`, `stakingAPY`; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
+| `get_dashboard` | _(none)_ | Raw `data` object returned by `/justlend/markets/dashboard` (protocol supply/borrow/TVL/user counters; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
 | `get_supported_markets` | _(none)_ | 8-shortcut array for active `NETWORK` (`mainnet` or `nile`) — `{ symbol, jToken, underlying, decimals, isNative }` |
-| `get_jtoken_details` | `jtokenAddr` · **required** | Raw `data` object returned by `/justlend/markets/jtokenDetails` (interest-rate-model params, reserves, utilization, mining rewards) |
-| `get_account_summary` | `address` · **required** | `{ address, liquidityUSD, shortfallUSD, isLiquidatable, status }` (`"SAFE"` or `"AT RISK"`). Fails when Comptroller `errorCode !== 0`. Does **not** return `healthFactor`, `totalSupplyUSD`, `totalBorrowUSD`, or `positions[]` — use `get_account_data_from_api` for positions |
-| `get_account_data_from_api` | `address` · **required** | Raw `data` object returned by `/justlend/account` (positions, per-market balances, accrued rewards) |
+| `get_jtoken_details` | `jtokenAddr` · **required** | Raw `data` object returned by `/justlend/markets/jtokenDetails` (interest-rate-model params, reserves, utilization, mining rewards; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
+| `get_account_summary` | `address` · **required** | `{ address, liquidityUSD, shortfallUSD, isLiquidatable, status }` (`"SAFE"` or `"AT RISK"`). Fails on non-zero Comptroller `errorCode` or non-success/malformed RPC payloads. Does **not** return `healthFactor`, `totalSupplyUSD`, `totalBorrowUSD`, or `positions[]` — use `get_account_data_from_api` for positions |
+| `get_account_data_from_api` | `address` · **required** | Raw `data` object returned by `/justlend/account` (positions, per-market balances, accrued rewards; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
 | `get_trx_balance` | `address` · **required** | `{ address, balance }` — `balance` human-readable, e.g. `"123.456789 TRX"` |
 | `get_token_balance` | `address` · **required**, `token` · **required** | `{ address, token, balance }` for bundled TRC20 shortcuts (`USDT`, `USDD`, …), or `{ address, balance }` for native `TRX`. Unknown symbols fail with `invalid_input` (never fall back to TRX) |
 | `check_allowance` | `address` · **required**, `asset` · **required** | `{ asset, spender, allowance, needsApproval }`; native `TRX` → `{ asset, allowance: "Infinity", needsApproval: false, note }` |
