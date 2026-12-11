@@ -108,8 +108,11 @@ Create a `.env` file (or use `install.sh`):
 TRONGRID_API_KEY=your_trongrid_api_key
 
 # Network: mainnet (default) or nile (testnet)
+# Switches TronGrid RPC, Comptroller & shortcut addresses, and JustLend API host
 NETWORK=mainnet
 ```
+
+Setting `NETWORK=nile` routes RPC calls to `https://nile.trongrid.io`, swaps the Comptroller and all 8 shortcut contract addresses to Nile testnet deployments, and targets `https://nileapi.justlend.org` (optionally overridable via `JUSTLEND_API_HOST`). Any value other than `mainnet` or `nile` fails with `invalid_input`.
 
 ### Client Configuration
 
@@ -170,7 +173,7 @@ Add to `.cursor/mcp.json`:
 
 #### Claude Code
 
-Add to `.claude/settings.local.json`:
+Add a project-scoped server to **`.mcp.json`** in your repository root (or use `~/.claude.json` for user/local scope; `.claude/settings.local.json` is for permission/approval settings, not `mcpServers`):
 
 ```json
 {
@@ -184,6 +187,14 @@ Add to `.claude/settings.local.json`:
     }
   }
 }
+```
+
+Or register the project-scoped server using the Claude Code CLI:
+
+```bash
+claude mcp add --scope project justlend \
+  -e TRONGRID_API_KEY=your_key \
+  -- node /ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs
 ```
 
 #### Codex CLI
@@ -231,9 +242,9 @@ Core lending skill providing market queries, account analysis, and health factor
 
 **Workflow Rules:**
 
-1. **Always check before advising** — use `get_all_markets` for APYs, `get_account_summary` for health factor, and `get_trx_balance` / `get_token_balance` to verify balances
+1. **Always check before advising** — use `get_all_markets` for APYs/TVL, `get_account_summary` for on-chain liquidity/shortfall/liquidation status (and `get_account_data_from_api` for detailed positions), and `get_trx_balance` / `get_token_balance` to verify balances
 2. **TRC20 approval awareness** — use `check_allowance` to check approval status before recommending supply or repay operations
-3. **Risk assessment** — call `get_account_summary` to evaluate liquidation risk; warn if `shortfallUSD > 0`
+3. **Risk assessment** — call `get_account_summary` to evaluate liquidation risk (`liquidityUSD`, `shortfallUSD`, `isLiquidatable`, `status`); warn if `shortfallUSD > 0`. If Comptroller returns a non-zero error code, the tool returns an error rather than `SAFE`
 
 ### sTRX Staking (justlend-trx-staking)
 
@@ -287,19 +298,19 @@ Every tool declares both `inputSchema` and `outputSchema`. For backward compatib
 }
 ```
 
-Pin schema major `1`. Input types and required flags come from each tool's `inputSchema`; all current arguments are strings and unknown properties are rejected.
+Pin schema major `1`. Input types and required flags come from each tool's `inputSchema`; all current arguments are strings and unknown properties are rejected. The table below documents the **business `result` fields** inside the `structuredContent: { schemaVersion, tool, result }` MCP envelope:
 
-| Tool | Input (· required) | Output (key fields) |
-|------|--------------------|---------------------|
-| `get_all_markets` | _(none)_ | Array of markets — `symbol`, `supplyAPY`, `borrowAPY`, `miningAPY`, `tvl`, `totalSupply`, `totalBorrow` |
-| `get_dashboard` | _(none)_ | Protocol overview — `totalSupplyUSD`, `totalBorrowUSD`, `tvlUSD`, `userCount` |
-| `get_supported_markets` | _(none)_ | 8-shortcut array — `symbol`, `jToken`, `underlying`, `decimals`, `isNative` |
-| `get_jtoken_details` | `jtokenAddr` · **required** | jToken detail — interest-rate-model params, `reserves`, `utilization`, mining rewards |
-| `get_account_summary` | `address` · **required** | `healthFactor`, `liquidityUSD`, `shortfallUSD`, `totalSupplyUSD`, `totalBorrowUSD`, `positions[]` |
-| `get_account_data_from_api` | `address` · **required** | Comprehensive account data — `positions[]`, accrued `rewards`, per-market balances |
+| Tool | Input (· required) | Business `result` output (actual fields) |
+|------|--------------------|------------------------------------------|
+| `get_all_markets` | _(none)_ | Array of `{ symbol, jToken, supplyAPY, totalSupplyAPY, borrowAPY, tvlUSD }` (+ optional `miningAPY`, `miningRewardPerDay`, `stakingAPY`) |
+| `get_dashboard` | _(none)_ | Raw `data` object returned by `/justlend/markets/dashboard` (protocol supply/borrow/TVL/user counters) |
+| `get_supported_markets` | _(none)_ | 8-shortcut array for active `NETWORK` (`mainnet` or `nile`) — `{ symbol, jToken, underlying, decimals, isNative }` |
+| `get_jtoken_details` | `jtokenAddr` · **required** | Raw `data` object returned by `/justlend/markets/jtokenDetails` (interest-rate-model params, reserves, utilization, mining rewards) |
+| `get_account_summary` | `address` · **required** | `{ address, liquidityUSD, shortfallUSD, isLiquidatable, status }` (`"SAFE"` or `"AT RISK"`). Fails when Comptroller `errorCode !== 0`. Does **not** return `healthFactor`, `totalSupplyUSD`, `totalBorrowUSD`, or `positions[]` — use `get_account_data_from_api` for positions |
+| `get_account_data_from_api` | `address` · **required** | Raw `data` object returned by `/justlend/account` (positions, per-market balances, accrued rewards) |
 | `get_trx_balance` | `address` · **required** | `{ address, balance }` — `balance` human-readable, e.g. `"123.456789 TRX"` |
-| `get_token_balance` | `address` · **required**, `token` · **required** | `{ address, token, balance }` — `token` is a symbol (USDT, USDD, …); `balance` in token units |
-| `check_allowance` | `address` · **required**, `asset` · **required** | `{ asset, allowance, needsApproval, note }`; native TRX → `allowance: "Infinity", needsApproval: false` |
+| `get_token_balance` | `address` · **required**, `token` · **required** | `{ address, token, balance }` for bundled TRC20 shortcuts (`USDT`, `USDD`, …), or `{ address, balance }` for native `TRX`. Unknown symbols fail with `invalid_input` (never fall back to TRX) |
+| `check_allowance` | `address` · **required**, `asset` · **required** | `{ asset, spender, allowance, needsApproval }`; native `TRX` → `{ asset, allowance: "Infinity", needsApproval: false, note }` |
 
 > The bundled schema currently enforces JSON-string types and required fields, not a Base58 regex. Callers should still supply a valid Base58 TRON address (`T…`, 34 chars). `token`/`asset` are one of the 8 shortcut symbols resolved internally; `jtokenAddr` is a jToken contract address.
 
@@ -345,7 +356,7 @@ All tools are read-only, so a failure never leaves partial on-chain state. Even 
 → AI calls `get_dashboard`, displays total TVL, supply/borrow volume, user count
 
 **"Check if my position is safe"**
-→ AI calls `get_account_summary`, analyzes health factor, warns if `shortfallUSD > 0`
+→ AI calls `get_account_summary`, inspects `liquidityUSD`, `shortfallUSD`, `isLiquidatable`, and `status`, warns if `shortfallUSD > 0` (and calls `get_account_data_from_api` for per-market positions)
 
 **"Check my full position with mining rewards"**
 → AI calls `get_account_data_from_api` for comprehensive position details including rewards

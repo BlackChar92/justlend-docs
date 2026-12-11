@@ -732,13 +732,13 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **Calculate Energy Rental Price**
 - **Side effect**: 🟢 Read-only (Safe / Network Read)
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Calculate the cost to rent a specific amount of energy for a given duration. Returns TRX amount needed, rental rate, fee, total prepayment, security deposit, daily cost, and dataSources. Fails closed on missing contract inputs or renewal duration; no fixed-default or rate-model substitute quotes. For NEW rentals: provide energyAmount and durationHours. For RENEWALS: provide energyAmount and receiverAddress. The tool auto-detects existing rentals and calculates the incremental cost (subtracting existing security deposit). durationHours is optional for renewals (defaults to 0 = no additional time).
+- **Description**: Calculate the cost to rent a specific amount of energy for a given duration from verified live on-chain inputs (fails closed if live parameters, rates, or existing-order state cannot be verified). Returns TRX amount needed, rental rate, fee, total prepayment, security deposit, daily cost, and per-field data sources. For NEW rentals: provide energyAmount (min 300,000) and durationHours (min 1). For RENEWALS (existing active rental to receiverAddress): provide energyAmount (min 50,000) and receiverAddress. durationHours is OPTIONAL and ADDITIVE for renewals (default 0 = keep existing remaining duration; > 0 adds hours on top of remaining duration and increases renewal prepayment). Review added duration, total duration, and prepayment before calling rent_energy.
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
 |-------|------|:--------:|---------|-------------|
 | `energyAmount` | <code>number (min 50000)</code> | ✅ |  | Amount of energy to rent (minimum 300,000 for new rental, minimum 50,000 for renewal) |
-| `durationHours` | <code>number (min 0)</code> | — |  | Rental duration in hours. Required for new rentals (minimum 1). Optional for renewals (default 0 = no additional time). |
+| `durationHours` | <code>number (min 0)</code> | — |  | Rental duration in hours. Required for new rentals (minimum 1). Optional and ADDITIVE for renewals (default 0 = no additional time; > 0 adds hours to existing remaining duration and increases prepayment). |
 | `receiverAddress` | <code>string (pattern /^T[1-9A-HJ-NP-Za-km-z]{33}$/)</code> | — |  | Receiver address. If provided, checks for existing rental to calculate renewal cost. |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
 
@@ -760,7 +760,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **User Energy Rental Orders**
 - **Side effect**: 🟢 Read-only (Safe / Network Read)
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Get a user's energy rental orders from JustLend. Can filter by role: 'renter' (orders where user is renting out), 'receiver' (orders where user receives energy), or 'all'.
+- **Description**: Get a user's energy rental orders from JustLend. Can filter by role: 'renter' (orders where user is renting out), 'receiver' (orders where user receives energy), or 'all'. When the backend API is unavailable, falls back to paginated on-chain RentResource event scanning and explicitly reports completeness ('complete' | 'incomplete') and next cursor.
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
@@ -770,6 +770,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 | `page` | <code>number</code> | — |  | Page number (0-indexed). Default: 0 |
 | `pageSize` | <code>number</code> | — |  | Results per page. Default: 10 |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
+| `eventCursor` | <code>string</code> | — |  | Optional TronGrid event fingerprint cursor to resume an incomplete on-chain event fallback scan |
 
 ### `get_energy_rent_info`
 
@@ -804,14 +805,14 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **Rent Energy**
 - **Side effect**: 🔴 On-chain transaction — may move assets or change allowances, collateral membership, votes, or protocol state. Builds a transaction, requires wallet signing, and may broadcast; explicit human confirmation (HITL) is required before execution.
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Rent energy from JustLend for a specified receiver address. Automatically calculates TRX needed based on energy amount. For NEW rentals: durationHours is required (minimum 1 hour), minimum energy is 300,000. For RENEWALS (existing active rental to the same receiver): durationHours is NOT needed — the remaining duration from the existing order is used automatically. Minimum energy for renewal is 50,000. Pre-checks: rental not paused, amount within limits, sufficient TRX balance.
+- **Description**: Rent energy from JustLend for a specified receiver address. Automatically calculates TRX needed from verified live on-chain parameters and rates (fails closed if live inputs cannot be verified). For NEW rentals: durationHours is required (minimum 1 hour), minimum energy is 300,000. For RENEWALS (existing active rental to the same receiver): durationHours is OPTIONAL and ADDITIVE — omit or pass 0 to keep the existing order's remaining duration, or pass > 0 to ADD extra hours onto the remaining duration (totalDuration = existingRemaining + durationHours, included in renewal prepayment). Minimum energy for renewal is 50,000. Always preview first with calculate_energy_rental_price (passing receiverAddress and the same durationHours) and confirm added duration, total duration, and prepayment before calling rent_energy. Pre-checks: rental not paused, amount within limits, sufficient TRX balance.
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
 |-------|------|:--------:|---------|-------------|
 | `receiverAddress` | <code>string (pattern /^T[1-9A-HJ-NP-Za-km-z]{33}$/)</code> | ✅ |  | Address that will receive the energy |
 | `energyAmount` | <code>number (min 50000)</code> | ✅ |  | Amount of energy to rent (minimum 300,000 for new rental, minimum 50,000 for renewal) |
-| `durationHours` | <code>number (min 1)</code> | — |  | Rental duration in hours (minimum 1 hour). Required for new rentals. Ignored for renewals (uses existing order's remaining duration). |
+| `durationHours` | <code>number (min 0)</code> | — |  | Rental duration in hours. Required for NEW rentals (minimum 1 hour). For RENEWALS: optional ADDITIONAL hours added to the existing order's remaining duration (0 or omitted = keep current remaining duration; > 0 extends total duration and increases renewal prepayment; required > 0 if expired). |
 | `network` | <code>string</code> | — |  | Network. Default: mainnet |
 
 ### `return_energy_rental`
