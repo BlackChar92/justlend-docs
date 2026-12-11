@@ -105,8 +105,8 @@ check(
 
 const mcpCatalog = await read('docs/documents/aidocs/mcp_tools.md');
 check(
-  mcpCatalog.includes('`@justlend/mcp-server-justlend` v1.1.4') && mcpCatalog.includes('Source snapshot:'),
-  'MCP catalog must identify source version 1.1.4 without claiming deployed verification',
+  mcpCatalog.includes('`@justlend/mcp-server-justlend` v2.0.0') && mcpCatalog.includes('Source snapshot:'),
+  'MCP catalog must identify source version 2.0.0 without claiming deployed verification',
 );
 check(
   (mcpCatalog.match(/^### `[^`]+`$/gm) ?? []).length === 104,
