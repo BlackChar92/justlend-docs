@@ -158,17 +158,14 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 #### Cursor
 
-Add to `.cursor/mcp.json`:
+Add to `.cursor/mcp.json` (do not commit a real API key if `.cursor/mcp.json` is tracked in Git — either store your key in git-ignored `justlend-skills/.env` and omit `env`, or keep the config untracked):
 
 ```json
 {
   "mcpServers": {
     "justlend": {
       "command": "node",
-      "args": ["/ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs"],
-      "env": {
-        "TRONGRID_API_KEY": "your_key"
-      }
+      "args": ["/ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs"]
     }
   }
 }
@@ -176,7 +173,7 @@ Add to `.cursor/mcp.json`:
 
 #### Claude Code
 
-Add a project-scoped server to **`.mcp.json`** in your repository root (or use `~/.claude.json` for user/local scope; `.claude/settings.local.json` is for permission/approval settings, not `mcpServers`):
+For a **shared project-scoped** server, add to **`.mcp.json`** in your repository root using environment-variable expansion (`${TRONGRID_API_KEY}`) — or omit `env` so the server reads your git-ignored `justlend-skills/.env` (never write a literal API key into shared `.mcp.json`; `.claude/settings.local.json` is for permission/approval settings, not `mcpServers`):
 
 ```json
 {
@@ -185,17 +182,23 @@ Add a project-scoped server to **`.mcp.json`** in your repository root (or use `
       "command": "node",
       "args": ["/ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs"],
       "env": {
-        "TRONGRID_API_KEY": "your_key"
+        "TRONGRID_API_KEY": "${TRONGRID_API_KEY}"
       }
     }
   }
 }
 ```
 
-Or register the project-scoped server using the Claude Code CLI:
+Or register the server using the Claude Code CLI:
 
 ```bash
+# Project scope (writes to shared .mcp.json — single quotes keep ${TRONGRID_API_KEY} unexpanded, never a literal secret)
 claude mcp add --scope project justlend \
+  -e 'TRONGRID_API_KEY=${TRONGRID_API_KEY}' \
+  -- node /ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs
+
+# Or local/private scope (stored in ~/.claude.json, not committed to Git)
+claude mcp add --scope local justlend \
   -e TRONGRID_API_KEY=your_key \
   -- node /ABSOLUTE_PATH_TO/justlend-skills/scripts/mcp_server.mjs
 ```
