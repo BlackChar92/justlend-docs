@@ -263,7 +263,7 @@ Liquid staking skill for TRX. Stake TRX to receive sTRX tokens that earn staking
 
 ### Energy Rental (justlend-energy-rental)
 
-Rent TRON Energy from the JustLend marketplace at 50-80% lower cost than burning TRX for transaction fees. With `@justlend/mcp-server-justlend` `v2.0.0+`, preview with `calculate_energy_rental_price` passing `receiverAddress`, confirm order type (`expectedIsRenewal`), additive `durationHours` (never forwarding `totalDurationHours`), and `maxPrepaymentTrx`, then forward `rentEnergyParams` verbatim to `rent_energy`.
+Rent TRON Energy from the JustLend marketplace at 50-80% lower cost than burning TRX for transaction fees. With `@justlend/mcp-server-justlend` `v1.1.4+`, preview with `calculate_energy_rental_price` passing `receiverAddress`, confirm order type (`expectedIsRenewal`), additive `durationHours` (never forwarding `totalDurationHours`), and `maxPrepaymentTrx`, then forward `rentEnergyParams` verbatim to `rent_energy`.
 
 !!! note
     This skill requires the [full MCP server](mcp_server.md) for tool execution.
