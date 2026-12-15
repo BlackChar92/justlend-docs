@@ -250,7 +250,7 @@ Core lending skill providing market queries, account analysis, and health factor
 
 1. **Always check before advising** — use `get_all_markets` for APYs/TVL, `get_account_summary` for on-chain liquidity/shortfall/liquidation status (and `get_account_data_from_api` for detailed positions), and `get_trx_balance` / `get_token_balance` to verify balances
 2. **TRC20 approval awareness** — use `check_allowance` to check approval status before recommending supply or repay operations
-3. **Risk assessment** — call `get_account_summary` to evaluate liquidation risk (`liquidityUSD`, `shortfallUSD`, `isLiquidatable`, `status`); warn if `shortfallUSD > 0`. If Comptroller returns a non-zero error code, the tool returns an error rather than `SAFE`
+3. **Risk assessment** — call `get_account_summary` to evaluate liquidation risk (`liquidityUSD`, `shortfallUSD`, `isLiquidatable`, `status`); judge risk strictly by `isLiquidatable: true` / `status: "AT RISK"` rather than `shortfallUSD > 0` (small non-zero shortfalls under `$0.005` format as `"0.00"` while already `AT RISK`). If Comptroller returns a non-zero error code, the tool returns an error rather than `SAFE`
 
 ### sTRX Staking (justlend-trx-staking)
 
@@ -263,7 +263,7 @@ Liquid staking skill for TRX. Stake TRX to receive sTRX tokens that earn staking
 
 ### Energy Rental (justlend-energy-rental)
 
-Rent TRON Energy from the JustLend marketplace at 50-80% lower cost than burning TRX for transaction fees.
+Rent TRON Energy from the JustLend marketplace at 50-80% lower cost than burning TRX for transaction fees. With `@justlend/mcp-server-justlend` `v2.0.0+`, preview with `calculate_energy_rental_price` passing `receiverAddress`, confirm order type (`expectedIsRenewal`), additive `durationHours` (never forwarding `totalDurationHours`), and `maxPrepaymentTrx`, then forward `rentEnergyParams` verbatim to `rent_energy`.
 
 !!! note
     This skill requires the [full MCP server](mcp_server.md) for tool execution.
@@ -312,7 +312,7 @@ Pin schema major `1`. Input types and required flags come from each tool's `inpu
 | `get_dashboard` | _(none)_ | Raw `data` object returned by `/justlend/markets/dashboard` (protocol supply/borrow/TVL/user counters; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
 | `get_supported_markets` | _(none)_ | 8-shortcut array for active `NETWORK` (`mainnet` or `nile`) — `{ symbol, jToken, underlying, decimals, isNative }` |
 | `get_jtoken_details` | `jtokenAddr` · **required** | Raw `data` object returned by `/justlend/markets/jtokenDetails` (interest-rate-model params, reserves, utilization, mining rewards; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
-| `get_account_summary` | `address` · **required** | `{ address, liquidityUSD, shortfallUSD, isLiquidatable, status }` (`"SAFE"` or `"AT RISK"`). Fails on non-zero Comptroller `errorCode` or non-success/malformed RPC payloads. Does **not** return `healthFactor`, `totalSupplyUSD`, `totalBorrowUSD`, or `positions[]` — use `get_account_data_from_api` for positions |
+| `get_account_summary` | `address` · **required** | `{ address, liquidityUSD, shortfallUSD, isLiquidatable, status }` (`"SAFE"` or `"AT RISK"`; judge liquidation risk by `isLiquidatable` / `status` since `shortfallUSD` rounds to 2 decimals). Fails on non-zero Comptroller `errorCode` or non-success/malformed RPC payloads. Does **not** return `healthFactor`, `totalSupplyUSD`, `totalBorrowUSD`, or `positions[]` — use `get_account_data_from_api` for positions |
 | `get_account_data_from_api` | `address` · **required** | Raw `data` object returned by `/justlend/account` (positions, per-market balances, accrued rewards; requires `JUSTLEND_API_HOST` on `NETWORK=nile`) |
 | `get_trx_balance` | `address` · **required** | `{ address, balance }` — `balance` human-readable, e.g. `"123.456789 TRX"` |
 | `get_token_balance` | `address` · **required**, `token` · **required** | `{ address, token, balance }` for bundled TRC20 shortcuts (`USDT`, `USDD`, …), or `{ address, balance }` for native `TRX`. Unknown symbols fail with `invalid_input` (never fall back to TRX) |
@@ -362,7 +362,7 @@ All tools are read-only, so a failure never leaves partial on-chain state. Even 
 → AI calls `get_dashboard`, displays total TVL, supply/borrow volume, user count
 
 **"Check if my position is safe"**
-→ AI calls `get_account_summary`, inspects `liquidityUSD`, `shortfallUSD`, `isLiquidatable`, and `status`, warns if `shortfallUSD > 0` (and calls `get_account_data_from_api` for per-market positions)
+→ AI calls `get_account_summary`, inspects `isLiquidatable`, `status`, `liquidityUSD`, and `shortfallUSD`, warns if `isLiquidatable: true` / `status: "AT RISK"` (and calls `get_account_data_from_api` for per-market positions)
 
 **"Check my full position with mining rewards"**
 → AI calls `get_account_data_from_api` for comprehensive position details including rewards
