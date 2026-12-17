@@ -18,6 +18,8 @@ Supplying tokens to the JustLend allows users to earn interest on their digital 
 
 In return, users receive jTokens, TRC-20 tokens representing their supplied assets. jTokens can be redeemed at any time for the underlying assets. As interest accrues, the exchange rate of jTokens relative to the underlying assets increases over time, reflecting the earned interest. This ensures that users benefit from a seamless and dynamic interest compounding mechanism while maintaining liquidity through redeemable jTokens.
 
+**Note:** jTokens are specific to the TRON money market. To supply bStock on SBM V2 (BNB Smart Chain), get more details on [bStock](https://docs.justlend.org/getting_started/concepts/bStock/).
+
 ### **How It Works**
 
 **Interest Accrual:** Supplied tokens automatically earn interest based on the current market supply rate. Interest is dynamically accrued as the balance of supplied tokens grows, ensuring that users benefit from up-to-date rates.
@@ -49,7 +51,7 @@ Supplying can be done with a user interface [JustLend SBM V1](https://app.justle
     * Navigate to **“SBM V1”**, choose the asset you wish to supply, then click **「Supply」** in the corresponding  market.
     * Enter the amount you want to supply and click **「Supply」**.
 * To supply Asset on SBM V2:
-    * Navigate to **“SBM V2”**, select the asset under **All Supply Vaults**, then click **「Details」**.
+    * Navigate to **“SBM V2 (TRON or BNB Smart Chain)”**, select the asset under **Supply Vaults**, then click **「Details」**.
     * Choose **Supply**, enter the supply amount, then click **「Supply」**.
 
 After the contract is successfully approved, the assets will be transferred from your wallet to the JustLend protocol. Once they are borrowed by other users, they will begin generating interest. This interest will be automatically added to your Supply Balance.
