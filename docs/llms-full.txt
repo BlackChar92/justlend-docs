@@ -9,7 +9,7 @@
 | `last_generated` | **{{LAST_GENERATED}}** (ISO 8601, UTC date — substituted at build time) |
 | `docs_commit` | [`{{DOCS_COMMIT_SHORT}}`](https://github.com/justlend/justlend-docs/commit/{{DOCS_COMMIT}}) (the commit SHA this snapshot was built from — substituted at build time) |
 | `contracts_json_source` | [`/developers/contracts.json`](https://docs.justlend.org/developers/contracts.json) — see its `_meta.last_generated` for the address-data snapshot date |
-| `mcp_server_version` | `@justlend/mcp-server-justlend` **v1.1.3** (sync date 2026-08-19) |
+| `mcp_server_version` | `@justlend/mcp-server-justlend` **v1.1.4** (sync date 2026-12-17) |
 | `skills_version` | `@justlend/justlend-skills` **v1.1.1** (GitHub distribution; not on npm) |
 | `cli_version` | `justlend-cli` **v1.0.1** (GitHub source distribution; not on npm) |
 | `changelog` | [`CHANGELOG.md`](https://github.com/justlend/justlend-docs/blob/main/CHANGELOG.md) |
@@ -473,7 +473,7 @@ Built-in MCP tools (all read-only): `get_all_markets`, `get_dashboard`, `get_sup
 
 ### 7.2 Full MCP Server — `@justlend/mcp-server-justlend`
 
-Read + write MCP server, **104 tools**, version **v1.1.3**. Repo: <https://github.com/justlend/mcp-server-justlend>. Covers **JustLend V1 and V2** — including quote-bound energy direct purchase with public payer-history and payer-scoped recovery, plus `moolah_*` / `get_moolah_*` for V2 vaults, isolated markets, liquidation, dashboard/history, and mining. Every tool declares a common success `outputSchema`; successful calls preserve text content and add `{ schemaVersion: "1.0.0", tool, result }` in `structuredContent`. The generated [`mcp-api-list.md`](https://github.com/justlend/mcp-server-justlend/blob/main/mcp-api-list.md) lists input/output contracts and side-effect classes for offline routing.
+Read + write MCP server, **104 tools**, version **v1.1.4**. Repo: <https://github.com/justlend/mcp-server-justlend>. Covers **JustLend V1 and V2** — including hardened fail-closed energy rental and quote-bound energy direct purchase with public payer-history and payer-scoped recovery, plus `moolah_*` / `get_moolah_*` for V2 vaults, isolated markets, liquidation, dashboard/history, and mining. Every tool declares a common success `outputSchema`; successful calls preserve text content and add `{ schemaVersion: "1.0.0", tool, result }` in `structuredContent`. The generated [`mcp-api-list.md`](https://github.com/justlend/mcp-server-justlend/blob/main/mcp-api-list.md) lists input/output contracts and side-effect classes for offline routing.
 
 Capability domains:
 

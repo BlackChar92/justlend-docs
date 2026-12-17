@@ -38,7 +38,7 @@ Chinese query aliases: “查询市场/APY/TVL” maps to market read tools; “
 
 ---
 
-> **Source snapshot:** the catalog below is generated from candidate MCP package source version **1.1.4**. It is not verification of an npm release or a running deployment. Other integration pages may retain earlier package baselines; inspect the installed version and live `tools/list` before relying on these new fields.
+> **Source snapshot:** the catalog below is generated from `@justlend/mcp-server-justlend` **v1.1.4** (published on npm). Inspect your installed package version and live `tools/list` if your deployment is pinned to an earlier release.
 
 ## Generated MCP API List — `@justlend/mcp-server-justlend` v1.1.4
 

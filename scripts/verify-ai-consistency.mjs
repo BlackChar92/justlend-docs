@@ -72,7 +72,7 @@ const requiredSnippets = {
   'docs/getting_started/overview.md': ['18 active + 6 legacy = 24'],
   'docs/developers/contracts_overview.md': ['18 active + 6 legacy = 24', 'per market, 23 instances'],
   'docs/ai_support/mcp_server.md': [
-    'v1.1.3', '104 tools', '24 jToken markets in total', '| jU', '`outputSchema`', '`structuredContent`', 'get_energy_purchase_history', 'https://tegrow.ablesdxd.link', 'exact signed request',
+    'v1.1.4', '104 tools', '24 jToken markets in total', '| jU', '`outputSchema`', '`structuredContent`', 'get_energy_purchase_history', 'https://tegrow.ablesdxd.link', 'exact signed request',
     nodePrerequisite,
     `The script checks the recommended Node.js version (${recommendedNodeVersion}),`,
   ],
@@ -84,8 +84,8 @@ const requiredSnippets = {
     'justlend/justlend-cli', '`1.0.1`', '30 top-level command groups', 'energy purchase history <payer>', 'schemas/output-v1.schema.json', 'justlend/justlend-utils-v2', '--dry-run',
     `Recommended Node.js version for the CLI and server-side SDK integrations: **${recommendedNodeVersion}**.`,
   ],
-  'docs/llms.txt': ['justlend-cli', 'v1.1.3', 'v1.1.1', 'justlend-utils-v2', '/lend/account?addresses={address}'],
-  'docs/llms-full.txt': ['JustLend CLI — deterministic terminal automation', 'v1.0.1', 'v1.1.3', 'v1.1.1', 'JustLend V2 Utils'],
+  'docs/llms.txt': ['justlend-cli', 'v1.1.4', 'v1.1.1', 'justlend-utils-v2', '/lend/account?addresses={address}'],
+  'docs/llms-full.txt': ['JustLend CLI — deterministic terminal automation', 'v1.0.1', 'v1.1.4', 'v1.1.1', 'JustLend V2 Utils'],
   'docs/documents/aidocs/source_of_truth.md': ['JustLend CLI', 'JustLend V2 Utils'],
 };
 for (const [path, snippets] of Object.entries(requiredSnippets)) {
@@ -106,7 +106,7 @@ check(
 const mcpCatalog = await read('docs/documents/aidocs/mcp_tools.md');
 check(
   mcpCatalog.includes('`@justlend/mcp-server-justlend` v1.1.4') && mcpCatalog.includes('Source snapshot:'),
-  'MCP catalog must identify source version 1.1.4 without claiming deployed verification',
+  'MCP catalog must identify source version 1.1.4 and keep its Source snapshot header',
 );
 check(
   (mcpCatalog.match(/^### `[^`]+`$/gm) ?? []).length === 104,
