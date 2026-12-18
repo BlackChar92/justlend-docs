@@ -1348,7 +1348,7 @@
             "hex_tron": "0x415d3c9b325b7224695fb23db4165ab0090ea0d4ea"
           },
           "network": "nile",
-          "tronscan": "https://tronscan.org/#/contract/TJUCStq3WqfKqZLuZje5v7z6Ua6iBry1P6",
+          "tronscan": "https://nile.tronscan.org/#/contract/TJUCStq3WqfKqZLuZje5v7z6Ua6iBry1P6",
           "role": "entrypoint"
         }
       },
@@ -1361,7 +1361,7 @@
             "hex_tron": "0x41f3cfe116a3ff9d77b3bd74b5baedfaa399652d21"
           },
           "network": "nile",
-          "tronscan": "https://tronscan.org/#/contract/TYCNENqt2oJK7eiwubi6YXXt8RHR1BnzBs",
+          "tronscan": "https://nile.tronscan.org/#/contract/TYCNENqt2oJK7eiwubi6YXXt8RHR1BnzBs",
           "role": "entrypoint"
         },
         "jst": {
@@ -1372,7 +1372,7 @@
             "hex_tron": "0x41614fb673e5c3c3987f465a1136dbd0f6d39751e0"
           },
           "network": "nile",
-          "tronscan": "https://tronscan.org/#/contract/TJqk3ChKSjmpoNm3gaqSEatNsueD37NGDK"
+          "tronscan": "https://nile.tronscan.org/#/contract/TJqk3ChKSjmpoNm3gaqSEatNsueD37NGDK"
         },
         "wjst": {
           "label": "WJST (testnet)",
@@ -1382,7 +1382,7 @@
             "hex_tron": "0x4120b5772e726d8a4f4f9443c6839b00b1e199005f"
           },
           "network": "nile",
-          "tronscan": "https://tronscan.org/#/contract/TCxA1eNhsAV3gvUwLjLtREW9f775V4h1h7"
+          "tronscan": "https://nile.tronscan.org/#/contract/TCxA1eNhsAV3gvUwLjLtREW9f775V4h1h7"
         }
       },
       "strx": {
@@ -1394,10 +1394,10 @@
             "hex_tron": "0x41fe136b239af7f16a7eb7b0748a98c0d338fa90bd"
           },
           "network": "nile",
-          "tronscan": "https://tronscan.org/#/contract/TZ8du1HkatTWDbS6FLZei4dQfjfpSm9mxp"
+          "tronscan": "https://nile.tronscan.org/#/contract/TZ8du1HkatTWDbS6FLZei4dQfjfpSm9mxp"
         }
       },
-      "note": "Nile testnet addresses are sourced from @justlend/mcp-server-justlend src/core/chains.ts. Most non-jToken contracts on Nile are stub/placeholder addresses — call MCP `get_supported_networks`/`get_supported_markets` for runtime ground truth."
+      "note": "The 5 Nile testnet contracts listed above are deployed on Nile and link to nile.tronscan.org (sourced from @justlend/mcp-server-justlend src/core/chains.ts). Undeployed/placeholder Nile addresses are intentionally omitted so no misleading explorer links are published — call MCP `get_supported_networks`/`get_supported_markets` for runtime Nile market ground truth."
     }
   }
 }

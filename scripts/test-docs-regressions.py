@@ -644,6 +644,51 @@ console.log(JSON.stringify({once, stable:normalizeMcpCatalog(once) === once}));
                 for token in forbidden:
                     self.assertNotIn(token, content, str(path.relative_to(site)))
 
+    def test_sbm_pitfalls_withdraw_and_nile_contracts_accuracy(self):
+        pitfalls = read("docs/developers/common_pitfalls.md")
+        sbm = read("docs/developers/supply_and_borrow_market/sbm.md")
+        withdraw = read("docs/getting_started/concepts/withdraw.md")
+        contracts = json.loads(read("docs/developers/contracts.json"))
+
+        # JL-039: TRON Mainnet USDT allows direct non-zero overwrite; approve(0) is a defensive pattern.
+        self.assertNotIn("notably **TRON USDT** (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`) — reject", pitfalls)
+        self.assertNotIn("notably **TRON USDT** (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`) — are non-standard", sbm)
+        self.assertNotIn("TRON USDT requires\n  // approve(0)", sbm)
+        self.assertIn("deprecated == false", pitfalls)
+        self.assertIn("deprecated == false", sbm)
+
+        # JL-041: feeLimit is energy-only in SUN, bandwidth accounted for separately.
+        self.assertNotIn("energy + bandwidth", sbm)
+        self.assertIn("energy budget upper bound in SUN", sbm)
+        self.assertIn("bandwidth fees are accounted for", sbm)
+
+        # JL-042: distinguish exact-amount repayment from full MAX_UINT repayment.
+        self.assertIn("repayUSDTExact", sbm)
+        self.assertIn("repayUSDTFull", sbm)
+        self.assertIn("repayBorrow(amountWithDecimals)", sbm)
+        self.assertIn("repayBorrow(MAX_UINT)", sbm)
+
+        # JL-043: withdraw concept page matches SBM non-reverting Failure semantics.
+        self.assertNotIn("Both revert if liquidity falls below", withdraw)
+        self.assertIn("Failure(uint error, uint info, uint detail)", withdraw)
+        self.assertIn("Redeem", withdraw)
+        self.assertIn("never treat a non-reverted transaction alone as a successful withdrawal", withdraw)
+
+        # JL-071: all Nile contract explorer URLs must point to nile.tronscan.org.
+        nile = contracts["networks"]["nile"]
+        nile_urls = []
+        def collect_urls(obj):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k == "tronscan" and isinstance(v, str):
+                        nile_urls.append(v)
+                    else:
+                        collect_urls(v)
+        collect_urls(nile)
+        self.assertGreaterEqual(len(nile_urls), 5)
+        for url in nile_urls:
+            self.assertTrue(url.startswith("https://nile.tronscan.org/"), url)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

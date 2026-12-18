@@ -16,7 +16,7 @@ description: The 10 most common foot-guns when integrating with JustLend on TRON
 
 | # | Symptom | Pitfall |
 |---|---|---|
-| 1 | `approve()` reverts mid-flow | USDT-style TRC20 needs `approve(0)` before `approve(N)`. |
+| 1 | `approve()` race or legacy non-zero revert | Some legacy tokens reject non-zero → non-zero `approve()`, and direct overwrites carry an allowance race risk; reset via `approve(0)` defensively (current TRON Mainnet USDT allows direct overwrite). |
 | 2 | `borrow()` reverts with `COMPTROLLER_REJECTION` despite plenty of collateral | Forgot `enterMarkets()` — supplied assets do not count as collateral until you opt in. |
 | 3 | `mint()` reverts with "wrong number of arguments" | jTRX uses `mint() payable`; jTRC20 uses `mint(uint)`. Different signatures. |
 | 4 | `redeem()` returns less than expected | You called `redeem(amount)` thinking it was underlying — `redeem()` takes **jToken units** (8 decimals). Use `redeemUnderlying()` for underlying-denominated. |
@@ -29,11 +29,15 @@ description: The 10 most common foot-guns when integrating with JustLend on TRON
 
 ---
 
-## 1. USDT-style `approve()` race condition
+## 1. TRC20 `approve()` race condition & defensive zero-first pattern
 
-**Symptom.** Your second call to `approve(jUSDT, N)` reverts. Your `mint(N)` then fails to pull funds.
+**Symptom.** Modifying an existing non-zero allowance directly (`approve(spender, newAmount)`) exposes callers to the classic ERC20/TRC20 allowance race condition, and on some legacy or cross-chain tokens (such as Ethereum Mainnet USDT) the call reverts unless the allowance is reset to `0` first.
 
-**Root cause.** Some TRC20s — notably **TRON USDT** (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`) — reject `approve(spender, newAmount)` when the current allowance is non-zero. This is non-standard but historical and not going to change. JustLend markets affected today: `jUSDT`, `jUSDCOLD`, `jTUSD`, `jUSDDOLD`, `jBUSDOLD` (and any future USDT-derived underlying).
+**Contract behavior vs. compatibility recommendation.**
+
+- **TRON Mainnet USDT (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`):** The current verified contract (`deprecated == false`) **allows** overwriting a non-zero allowance directly — it does **not** force `approve(0)` before `approve(N)`.
+- **Other TRC20 underlyings & other networks:** Do not assume every token shares the same implementation. If you omit the zero-first reset, verify the specific token's deployed contract on the target network first.
+- **Why `approve(0)` → `approve(N)` is still recommended:** Using the zero-first pattern defensively avoids the allowance front-running race condition when changing an active allowance and keeps multi-token / cross-chain code compatible with tokens that do enforce zero-first resets at the contract level.
 
 **Safe pattern.**
 
@@ -53,7 +57,7 @@ async function safeApprove(token, spender, amount) {
 }
 ```
 
-Standard-compliant TRC20s (USDD, BTC, WBTC, sTRX, …) tolerate non-zero → non-zero, but running the pattern unconditionally costs one extra `approve(0)` only when changing the value — cheap insurance.
+Current TRON Mainnet USDT and standard TRC20s (USDD, BTC, WBTC, sTRX, …) allow non-zero → non-zero `approve()` overwrites, while running `safeApprove` remains a low-cost defensive compatibility and race-mitigation pattern when changing a live allowance.
 
 ---
 
@@ -174,7 +178,7 @@ const MAX_UINT = 2n ** 256n - 1n;
 await jUSDT.repayBorrow(MAX_UINT.toString()).send();
 ```
 
-Same sentinel works for `repayBorrowBehalf(borrower, MAX_UINT)`. Make sure your `approve()` allowance is at least equal to the current debt (or use `MAX_UINT` for the approval too — but mind pitfall #1 for USDT-style underlyings).
+Same sentinel works for `repayBorrowBehalf(borrower, MAX_UINT)`. Make sure both your wallet balance and `approve()` allowance cover the full debt plus any newly accrued interest up to execution time (or approve `MAX_UINT` — and see pitfall #1 for the defensive zero-first approve pattern when updating an existing non-zero allowance).
 
 ---
 
