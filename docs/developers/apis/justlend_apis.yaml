@@ -16,6 +16,15 @@ info:
     floats. Vendor extensions used by this spec: `x-unit` (what the value denominates),
     `x-decimals` (fixed decimal scale, where one exists), `x-format` (non-RFC string
     layouts such as hex-uint256 or `YYYY-MM-DD HH:mm`).
+
+    TRON address & TRC20 balance notes: valid TRON Base58 addresses (`^T[1-9A-HJ-NP-Za-km-z]{33}$`)
+    include EOA wallets, smart contracts, and unactivated accounts. Contract addresses can
+    also hold TRC20 tokens — when querying raw wallet/contract TRC20 balances on TRON Mainnet,
+    call on-chain `balanceOf(address)` directly for that address rather than rejecting
+    contract addresses (this HTTP API exposes JustLend protocol positions, not arbitrary
+    TRC20 wallet balances). Unactivated valid addresses may return empty position lists or
+    `{}` from account-metadata endpoints while `balanceOf(address)` returns `0`; distinguish
+    unactivated accounts from malformed-address validation errors.
   version: 1.1.0
 
 servers:
@@ -1194,8 +1203,12 @@ components:
       name: addresses
       in: query
       description: >-
-        Optional TRON Base58 wallet filter. Supply one address or multiple comma-separated
-        addresses with no spaces. Omit it to scan the global paginated account index.
+        Optional TRON Base58 address filter (valid EOAs, smart contracts, or unactivated
+        accounts matching `^T[1-9A-HJ-NP-Za-km-z]{33}$`). Supply one address or multiple
+        comma-separated addresses with no spaces. Omit it to scan the global paginated
+        account index. Valid addresses with no JustLend V1 position (including unactivated
+        accounts) return an empty `list`; malformed addresses fail validation. For raw
+        TRC20 token balances of any EOA or contract address, call on-chain `balanceOf(address)`.
       required: false
       schema:
         type: string

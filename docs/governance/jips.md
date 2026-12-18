@@ -28,7 +28,7 @@ JustLend governance uses JST deposited into WJST to acquire voting power for Jus
 
 JST tokens enable holders to collectively act as managers of the protocol, enabling them to vote and propose. The process of submitting a proposal and voting is as shown below (before entering the lock phase, you can cancel the created proposal at any time by proposal)
 
-![proposal process](https://raw.githubusercontent.com/justlend/justlend-docs/main/images/proposal.png)
+![proposal process](./proposal.png)
 
 1. Eligible accounts call `propose()` to create proposals. With the observed delay of 1, a proposal created at B remains Pending through B+1; B+2 is the earliest Active block. Read `state(proposalId)` before casting a vote.
 2. Voting is token-weighted: **1 JST wrapped as WJST represents 1 whole vote**, not one vote per holder. Voters may vote for, against, or abstain, using available WJST at voting time; the voted weight is locked for the proposal. The voting period lasts for 3 days. After voting is no longer Pending or Active, unlocking votes and withdrawing JST are separate user transactions; see the [governance contract reference](../developers/supply_and_borrow_market/governance.md#available-votes-locks-and-withdrawal).

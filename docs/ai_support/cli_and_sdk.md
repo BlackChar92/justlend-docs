@@ -95,11 +95,18 @@ tronObj.network = 'nile';
 
 ## Which integration surface should an agent choose?
 
-| Need | Use |
-|------|-----|
-| Public read-only HTTP data | [OpenAPI](../developers/apis/justlend_apis.yaml) |
-| Wallet-aware agent tools with discoverable schemas | [Full MCP server](mcp_server.md) |
-| Read-only reusable agent instructions | [JustLend Skills](justlend_skills.md) |
-| Reproducible shell/CI automation | **JustLend CLI** |
-| Embedded browser or Node.js contract integration | **JustLend V2 Utils** |
-| Deployed addresses and ABI lookup | [`contracts.json`](../developers/contracts.json) + [JSON ABIs](../developers/abis/index.md) |
+| Need | Use | Read-only boundary / handoff | Wallet & HITL confirmation |
+|------|-----|------------------------------|----------------------------|
+| Public read-only HTTP data | [OpenAPI](../developers/apis/justlend_apis.yaml) | Strictly read-only HTTP queries; hand off to Full MCP Server or CLI for any transaction. | No wallet, no HITL. |
+| Wallet-aware agent tools with discoverable schemas | [Full MCP server](mcp_server.md) | Handles both read-only tools (V1, V2/Moolah, sTRX, Energy, Governance) and on-chain writes. | Read tools: no wallet / no HITL. Write tools: signing wallet + explicit HITL confirmation. |
+| Read-only reusable agent instructions | [JustLend Skills](justlend_skills.md) | Bundled 9-tool lite server stops at read-only V1 market/account/balance/allowance queries; hand off to Full MCP Server for V2/sTRX/Energy/Governance tools and **all** writes. | Bundled server: TronGrid API key only (no wallet, no HITL). Handoff writes: Full MCP signing wallet + HITL. |
+| Reproducible shell/CI automation | **JustLend CLI** | Read commands and `--dry-run` stay read-only; signing/broadcast commands require explicit opt-in (`--yes` in non-interactive mode). | Read / `--dry-run`: no signer. Broadcast: configured signer + explicit human confirmation. |
+| Embedded browser or Node.js contract integration | **JustLend V2 Utils** | Read helpers vs. transaction-building write helpers (`depositToVault`, `borrow`, `repay`, `liquidate`, `purchase()`, etc.). | Writes require injected signing `TronWeb` + explicit human confirmation before mainnet broadcast. |
+| Deployed addresses and ABI lookup | [`contracts.json`](../developers/contracts.json) + [JSON ABIs](../developers/abis/index.md) | Static read-only metadata. | No wallet, no HITL. |
+
+### Read-to-write handoff boundary (example: sTRX)
+
+Keep the read-only boundary, component handoff, wallet requirement, and human confirmation point explicit in agent workflows:
+
+1. **Read-only stage (no wallet, no HITL):** Querying sTRX staking status (`get_strx_dashboard`, `get_strx_account`, `get_strx_balance`, `check_strx_withdrawal_eligibility`) uses read-only tools on the [Full MCP server](mcp_server.md) (the bundled 9-tool Skills lite server covers V1 balance/market reads only, not sTRX tools). Reading status alone never requires a signing wallet and never authorizes a transaction.
+2. **Handoff & write confirmation (`unstake_strx`):** When the user asks to initiate an unstake, switch from read-only inspection to the Full MCP write tool `unstake_strx` (or JustLend CLI write path), require a **configured signing wallet**, preview current sTRX balance / exchange rate and explain the **~14-day unbonding period**, and obtain **explicit HITL confirmation** before signing or broadcasting.
