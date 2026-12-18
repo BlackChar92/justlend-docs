@@ -42,18 +42,36 @@ description: The 10 most common foot-guns when integrating with JustLend on TRON
 **Safe pattern.**
 
 ```javascript
+// Reusable defensive approve helper: skips redundant approve() when allowance
+// already matches, resets differing non-zero allowance to 0 first, waits for
+// on-chain confirmation, and re-verifies the updated allowance.
 // Requires tronWeb.defaultAddress.base58 to be set (via setAddress, privateKey,
 // or TronLink injection). Throws early if not — silent "no sender" failures
 // are the most common source of confusion in TronWeb.
 async function safeApprove(token, spender, amount) {
   const owner = tronWeb.defaultAddress.base58;
   if (!owner) throw new Error('tronWeb.defaultAddress not set');
-
-  const current = (await token.allowance(owner, spender).call()).toString();
-  if (current !== '0' && current !== String(amount)) {
-    await token.approve(spender, 0).send();
+  if (amount === undefined || amount === null || amount === '') {
+    throw new Error('approval amount is required');
   }
-  return token.approve(spender, amount).send();
+
+  const target = BigInt(amount);
+  if (target < 0n) throw new Error('approval amount must be non-negative');
+
+  const sendOpts = { shouldPollResponse: true, rawResponse: true };
+  const current = BigInt((await token.allowance(owner, spender).call()).toString());
+  if (current !== 0n && current !== target) {
+    await token.approve(spender, 0).send(sendOpts);
+  }
+  if (current !== target) {
+    await token.approve(spender, target.toString()).send(sendOpts);
+  }
+
+  const confirmed = BigInt((await token.allowance(owner, spender).call()).toString());
+  if (confirmed < target) {
+    throw new Error(`allowance not effective yet: confirmed=${confirmed}, required=${target}`);
+  }
+  return confirmed.toString();
 }
 ```
 

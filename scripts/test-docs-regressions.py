@@ -684,6 +684,9 @@ console.log(JSON.stringify({once, stable:normalizeMcpCatalog(once) === once}));
         # directly against an offline mock TronWeb that enforces TronWeb 6.x's
         # nonpayable .call() restriction and models debt accrual during approval.
         supply_block = javascript_block("docs/developers/supply_and_borrow_market/sbm.md", "safeApprove")
+        pitfalls_approve_block = javascript_block("docs/developers/common_pitfalls.md", "safeApprove")
+        extract_fn = lambda src: re.search(r"async function safeApprove\b[\s\S]*?\n\}", src).group(0)
+        self.assertEqual(extract_fn(pitfalls_approve_block), extract_fn(supply_block))
         repay_block = javascript_block("docs/developers/supply_and_borrow_market/sbm.md", "repayUSDTFull")
         behavior = run_js(f"""
 const origLog = console.log;
@@ -769,6 +772,7 @@ const runCase = async (init, fn) => {{
 const MAX_UINT = (2n ** 256n - 1n).toString();
 const out = {{
   exactFresh: await runCase({{ allowance: 0n }}, () => repayUSDTExact('100')),
+  exactAlreadyApproved: await runCase({{ allowance: 100n }}, () => repayUSDTExact('100')),
   exactExisting50: await runCase({{ allowance: 50n }}, () => repayUSDTExact('100')),
   fullMissingCap: await runCase({{}}, () => repayUSDTFull()),
   fullDebtExceedsCap: await runCase({{ debt: 101_000_000n }}, () => repayUSDTFull('100000000')),
@@ -794,6 +798,10 @@ origLog(JSON.stringify(out));
         self.assertEqual(behavior["exactFresh"], {
             "ok": True,
             "calls": [["approve", "100", True, True], ["repayBorrow", "100", 200_000_000]],
+        })
+        self.assertEqual(behavior["exactAlreadyApproved"], {
+            "ok": True,
+            "calls": [["repayBorrow", "100", 200_000_000]],
         })
         self.assertEqual(behavior["exactExisting50"], {
             "ok": True,
