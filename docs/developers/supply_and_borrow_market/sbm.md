@@ -22,15 +22,18 @@ description: JustLend core lending contract reference — jToken (`CErc20Delegat
     ```javascript
     // 1. Read the current allowance
     const owner = tronWeb.defaultAddress.base58;
-    const current = (await usdt.allowance(owner, jUSDT).call()).toString();
+    const current = BigInt((await usdt.allowance(owner, jUSDT).call()).toString());
+    const target = BigInt(targetAmount);
     // 2. Defensive reset: if non-zero AND different from the target, zero it first
     //    (mitigates allowance race conditions and stays compatible with tokens
     //    that enforce zero-first resets at the contract level)
-    if (current !== '0' && current !== String(targetAmount)) {
-        await usdt.approve(jUSDT, 0).send();
+    if (current !== 0n && current !== target) {
+        await usdt.approve(jUSDT, 0).send({ shouldPollResponse: true, rawResponse: true });
     }
-    // 3. Set the actual allowance
-    await usdt.approve(jUSDT, targetAmount).send();
+    // 3. Set the actual allowance and wait for on-chain confirmation
+    if (current !== target) {
+        await usdt.approve(jUSDT, target.toString()).send({ shouldPollResponse: true, rawResponse: true });
+    }
     ```
 
     Most TRC20 underlyings on TRON Mainnet (including TRON USDT, USDD, BTC, WBTC, sTRX, …) tolerate non-zero → non-zero `approve()` calls, so `approve(0)` is a defensive compatibility and race-mitigation pattern rather than a universal contract-level restriction.
@@ -446,21 +449,38 @@ const USDT       = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'; // USDT underlying
 ### 1. Supply USDT — `safeApprove` → `mint`
 
 !!! warning "Why this example uses `safeApprove` instead of a direct `approve`"
-    TRON USDT's `approve()` reverts when the current allowance is non-zero (see the "TRC20 `approve()` race condition" admonition at the top of this page). The pattern below first reads the existing allowance and zeros it if needed. Skipping this step works the first time but breaks on the second `mint`.
+    Changing a live non-zero allowance directly carries the classic ERC20/TRC20 allowance race condition, and some legacy/cross-chain tokens revert on non-zero → non-zero `approve()` calls. Although current TRON Mainnet USDT (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`, `deprecated == false`) allows direct overwrites (see the admonition at the top of this page), `safeApprove` defensively resets an existing differing non-zero allowance to `0`, waits for on-chain confirmation (`shouldPollResponse: true`), and re-verifies `allowance` before the follow-up contract call.
 
 ```javascript
-// Reusable: handles TRON USDT's "non-zero → non-zero approve reverts" semantics.
+// Reusable defensive approve helper: mitigates allowance race conditions,
+// stays compatible with tokens that require a zero-first reset, waits for
+// on-chain confirmation, and re-verifies the updated allowance.
 // Requires tronWeb.defaultAddress.base58 to be set (via setAddress, privateKey,
 // or TronLink injection).
 async function safeApprove(token, spender, amount) {
   const owner = tronWeb.defaultAddress.base58;
   if (!owner) throw new Error('tronWeb.defaultAddress not set');
-
-  const current = (await token.allowance(owner, spender).call()).toString();
-  if (current !== '0' && current !== String(amount)) {
-    await token.approve(spender, 0).send();
+  if (amount === undefined || amount === null || amount === '') {
+    throw new Error('approval amount is required');
   }
-  return token.approve(spender, amount).send();
+
+  const target = BigInt(amount);
+  if (target < 0n) throw new Error('approval amount must be non-negative');
+
+  const sendOpts = { shouldPollResponse: true, rawResponse: true };
+  const current = BigInt((await token.allowance(owner, spender).call()).toString());
+  if (current !== 0n && current !== target) {
+    await token.approve(spender, 0).send(sendOpts);
+  }
+  if (current !== target) {
+    await token.approve(spender, target.toString()).send(sendOpts);
+  }
+
+  const confirmed = BigInt((await token.allowance(owner, spender).call()).toString());
+  if (confirmed < target) {
+    throw new Error(`allowance not effective yet: confirmed=${confirmed}, required=${target}`);
+  }
+  return confirmed.toString();
 }
 
 async function supplyUSDT(amountWithDecimals /* e.g. "1000000000" for 1,000 USDT */) {
@@ -536,7 +556,7 @@ async function borrowTRX(amountInSun) {
 Distinguish **exact-amount repayment** from **full repayment**:
 
 - **Exact-amount repayment**: approve and pass the same `amountWithDecimals` to `repayBorrow(amountWithDecimals)`.
-- **Full repayment (`MAX_UINT`)**: `repayBorrow(MAX_UINT)` instructs the contract to pull the entire current debt including newly accrued per-block interest. Both your wallet USDT balance and the TRC20 `allowance` must cover the full debt **plus** any interest accrued between quote and execution (otherwise `repayBorrow` fails for insufficient allowance/balance).
+- **Full repayment (`MAX_UINT`)**: `repayBorrow(MAX_UINT)` instructs the contract to pull the entire current debt including newly accrued per-block interest. Both your wallet USDT balance and the TRC20 `allowance` must cover the full debt **plus** any interest accrued between quote and execution (otherwise `repayBorrow` fails for insufficient allowance/balance). Using `MAX_UINT` as the `repayBorrow` sentinel does **not** require unlimited token approval — pass an explicit `approvalCapWithDecimals` with interest headroom (unlimited approval is opt-in only, when the caller explicitly accepts the risk and passes `MAX_UINT`).
 
 ```javascript
 // Option A: Repay an exact USDT amount (approval and repay amount match)
@@ -544,7 +564,7 @@ async function repayUSDTExact(amountWithDecimals /* underlying smallest unit */)
   const usdt  = await tronWeb.contract().at(USDT);
   const jusdt = await tronWeb.contract().at(JUSDT);
 
-  // Use `safeApprove` defensively when updating an existing non-zero allowance.
+  // Defensively approve, wait for on-chain confirmation, and verify allowance.
   await safeApprove(usdt, JUSDT, amountWithDecimals);
 
   const txId = await jusdt.repayBorrow(amountWithDecimals).send({ feeLimit: 200_000_000 });
@@ -552,14 +572,34 @@ async function repayUSDTExact(amountWithDecimals /* underlying smallest unit */)
 }
 
 // Option B: Repay full outstanding debt using the uint256(-1) sentinel
-async function repayUSDTFull(approvalCapWithDecimals /* must cover full debt + accrued interest */) {
+async function repayUSDTFull(approvalCapWithDecimals /* required: must cover live debt + accrued interest */) {
+  const owner = tronWeb.defaultAddress.base58;
+  if (!owner) throw new Error('tronWeb.defaultAddress not set');
+  if (approvalCapWithDecimals === undefined || approvalCapWithDecimals === null || approvalCapWithDecimals === '') {
+    throw new Error('approvalCapWithDecimals is required; pass an explicit cap with interest headroom (or opt in explicitly to MAX_UINT)');
+  }
+
   const usdt  = await tronWeb.contract().at(USDT);
   const jusdt = await tronWeb.contract().at(JUSDT);
-
-  // Query live debt or pass a cap with headroom (or MAX_UINT) so allowance covers
-  // principal + interest accrued until the transaction executes on-chain.
   const MAX_UINT = (2n ** 256n - 1n).toString();
-  await safeApprove(usdt, JUSDT, approvalCapWithDecimals ?? MAX_UINT);
+  const cap = BigInt(approvalCapWithDecimals);
+
+  // Pre-flight: read live debt and wallet balance so we do not submit an underfunded
+  // or under-approved full repayment (interest continues accruing every block).
+  const liveDebt = BigInt((await jusdt.borrowBalanceCurrent(owner).call()).toString());
+  if (liveDebt === 0n) {
+    throw new Error('no outstanding USDT debt to repay');
+  }
+  const balance = BigInt((await usdt.balanceOf(owner).call()).toString());
+  if (balance < liveDebt) {
+    throw new Error(`insufficient USDT balance: balance=${balance}, liveDebt=${liveDebt}`);
+  }
+  if (cap < liveDebt) {
+    throw new Error(`approvalCapWithDecimals (${cap}) is below live debt (${liveDebt}); add headroom for accrued interest`);
+  }
+
+  // Approve the explicit cap, wait for confirmation, and re-check allowance before repaying.
+  await safeApprove(usdt, JUSDT, cap.toString());
 
   // Passing MAX_UINT pulls the exact live borrow balance and avoids leaving dust.
   const txId = await jusdt.repayBorrow(MAX_UINT).send({ feeLimit: 200_000_000 });

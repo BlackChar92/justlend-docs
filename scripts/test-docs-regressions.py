@@ -654,6 +654,9 @@ console.log(JSON.stringify({once, stable:normalizeMcpCatalog(once) === once}));
         self.assertNotIn("notably **TRON USDT** (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`) — reject", pitfalls)
         self.assertNotIn("notably **TRON USDT** (`TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`) — are non-standard", sbm)
         self.assertNotIn("TRON USDT requires\n  // approve(0)", sbm)
+        self.assertNotIn("TRON USDT's `approve()` reverts", sbm)
+        self.assertNotIn('non-zero → non-zero approve reverts', sbm)
+        self.assertNotIn("breaks on the second `mint`", sbm)
         self.assertIn("deprecated == false", pitfalls)
         self.assertIn("deprecated == false", sbm)
 
@@ -662,11 +665,115 @@ console.log(JSON.stringify({once, stable:normalizeMcpCatalog(once) === once}));
         self.assertIn("energy budget upper bound in SUN", sbm)
         self.assertIn("bandwidth fees are accounted for", sbm)
 
-        # JL-042: distinguish exact-amount repayment from full MAX_UINT repayment.
+        # JL-042: distinguish exact-amount repayment from full MAX_UINT repayment,
+        # require an explicit approval cap (no silent MAX_UINT fallback), wait for
+        # confirmation, and verify live debt/balance/allowance before repaying.
         self.assertIn("repayUSDTExact", sbm)
         self.assertIn("repayUSDTFull", sbm)
         self.assertIn("repayBorrow(amountWithDecimals)", sbm)
         self.assertIn("repayBorrow(MAX_UINT)", sbm)
+        self.assertNotIn("?? MAX_UINT", sbm)
+        self.assertIn("shouldPollResponse: true", sbm)
+        self.assertIn("borrowBalanceCurrent(owner)", sbm)
+        self.assertIn("balanceOf(owner)", sbm)
+
+        # Execute the documented safeApprove / repayUSDTExact / repayUSDTFull code
+        # directly against an offline mock TronWeb to verify call order & guards.
+        supply_block = javascript_block("docs/developers/supply_and_borrow_market/sbm.md", "safeApprove")
+        repay_block = javascript_block("docs/developers/supply_and_borrow_market/sbm.md", "repayUSDTFull")
+        behavior = run_js(f"""
+const origLog = console.log;
+console.log = () => {{}};
+const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+const JUSDT = 'TXJgMdjVX5dKiQaUi9QobwNxtSQaFqccvd';
+let state = {{}};
+const tronWeb = {{
+  defaultAddress: {{ base58: 'TTestOwnerAddress11111111111111111' }},
+  contract() {{
+    return {{
+      async at(addr) {{
+        if (addr === USDT) {{
+          return {{
+            allowance: () => ({{ call: async () => state.allowance.toString() }}),
+            balanceOf: () => ({{ call: async () => state.balance.toString() }}),
+            approve: (_spender, amt) => ({{
+              send: async (opts = {{}}) => {{
+                state.calls.push(['approve', String(amt), Boolean(opts.shouldPollResponse), Boolean(opts.rawResponse)]);
+                if (!state.staleAllowance) state.allowance = BigInt(amt);
+                return {{ tx: 'ok' }};
+              }}
+            }})
+          }};
+        }}
+        if (addr === JUSDT) {{
+          return {{
+            borrowBalanceCurrent: () => ({{ call: async () => state.debt.toString() }}),
+            repayBorrow: (amt) => ({{
+              send: async (opts = {{}}) => {{
+                state.calls.push(['repayBorrow', String(amt), opts.feeLimit]);
+                return 'tx-repay';
+              }}
+            }})
+          }};
+        }}
+        throw new Error('unexpected addr: ' + addr);
+      }}
+    }};
+  }}
+}};
+{supply_block}
+{repay_block}
+const runCase = async (init, fn) => {{
+  state = {{ allowance: 0n, balance: 200n, debt: 100n, staleAllowance: false, calls: [], ...init }};
+  try {{
+    await fn();
+    return {{ ok: true, calls: state.calls }};
+  }} catch (err) {{
+    return {{ ok: false, error: err.message, calls: state.calls }};
+  }}
+}};
+const MAX_UINT = (2n ** 256n - 1n).toString();
+const out = {{
+  exactFresh: await runCase({{ allowance: 0n }}, () => repayUSDTExact('100')),
+  exactExisting50: await runCase({{ allowance: 50n }}, () => repayUSDTExact('100')),
+  fullMissingCap: await runCase({{}}, () => repayUSDTFull()),
+  fullDebtExceedsCap: await runCase({{ debt: 101n, balance: 200n }}, () => repayUSDTFull('100')),
+  fullInsufficientBalance: await runCase({{ debt: 100n, balance: 99n }}, () => repayUSDTFull('105')),
+  fullStaleAllowance: await runCase({{ staleAllowance: true }}, () => repayUSDTFull('105')),
+  fullWithCap: await runCase({{ allowance: 0n, debt: 100n, balance: 200n }}, () => repayUSDTFull('105')),
+  fullExplicitMax: await runCase({{ allowance: 0n, debt: 100n, balance: 200n }}, () => repayUSDTFull(MAX_UINT)),
+}};
+origLog(JSON.stringify(out));
+""")
+        max_uint = str(2**256 - 1)
+        self.assertEqual(behavior["exactFresh"], {
+            "ok": True,
+            "calls": [["approve", "100", True, True], ["repayBorrow", "100", 200_000_000]],
+        })
+        self.assertEqual(behavior["exactExisting50"], {
+            "ok": True,
+            "calls": [
+                ["approve", "0", True, True],
+                ["approve", "100", True, True],
+                ["repayBorrow", "100", 200_000_000],
+            ],
+        })
+        self.assertFalse(behavior["fullMissingCap"]["ok"])
+        self.assertEqual(behavior["fullMissingCap"]["calls"], [])
+        self.assertFalse(behavior["fullDebtExceedsCap"]["ok"])
+        self.assertEqual(behavior["fullDebtExceedsCap"]["calls"], [])
+        self.assertFalse(behavior["fullInsufficientBalance"]["ok"])
+        self.assertEqual(behavior["fullInsufficientBalance"]["calls"], [])
+        self.assertFalse(behavior["fullStaleAllowance"]["ok"])
+        self.assertEqual(behavior["fullStaleAllowance"]["calls"], [["approve", "105", True, True]])
+        self.assertEqual(behavior["fullWithCap"], {
+            "ok": True,
+            "calls": [["approve", "105", True, True], ["repayBorrow", max_uint, 200_000_000]],
+        })
+        self.assertEqual(behavior["fullExplicitMax"], {
+            "ok": True,
+            "calls": [["approve", max_uint, True, True], ["repayBorrow", max_uint, 200_000_000]],
+        })
 
         # JL-043: withdraw concept page matches SBM non-reverting Failure semantics.
         self.assertNotIn("Both revert if liquidity falls below", withdraw)
