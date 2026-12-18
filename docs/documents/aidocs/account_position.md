@@ -49,7 +49,7 @@ Schema: [`/developers/apis/justlend_apis.yaml`](../../developers/apis/justlend_a
 - Liquidation risk changes when token prices, borrow balances, or interest rates change.
 - Always state that the values are a snapshot and should be refreshed before taking action.
 - Separate **address validation**, **holder type**, and **account activation**:
-  - Only reject inputs that fail TRON Base58 format/checksum validation (`^T[1-9A-HJ-NP-Za-km-z]{33}$`).
+  - Validate the Base58Check checksum client-side (e.g., `TronWeb.isAddress()`); the regex `^T[1-9A-HJ-NP-Za-km-z]{33}$` only checks shape, not checksum. An empty `/lend/account` `data.list` only indicates no matching V1 position — never infer validity, activation, or zero TRC20 balance from it.
   - Smart-contract addresses can also hold TRC20 tokens — query `balanceOf(address)` directly for that address (*合约地址也可以持有代币，请按该地址查询 `balanceOf`*) rather than refusing a valid contract address.
   - Unactivated valid TRON addresses may return `{}` from account-metadata calls while TRC20 `balanceOf(address)` returns `0`; report activation status and token balance separately.
 

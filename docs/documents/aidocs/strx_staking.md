@@ -29,13 +29,13 @@ Important user-facing points:
 
 Use the sTRX staking tool group in [`mcp_tools.md`](mcp_tools.md). Related routing pages are [Quickstart](quickstart.md), [MCP Safety](mcp_safety.md), and [Source of Truth](source_of_truth.md).
 
-> **Component, wallet & confirmation boundary:** The bundled 9-tool [JustLend Skills](../../ai_support/justlend_skills.md) lite server covers read-only V1 lending queries only and does not expose sTRX tools — hand off to the **Full MCP server** (`@justlend/mcp-server-justlend`). Viewing sTRX status (`get_strx_dashboard`, `get_strx_account`, `get_strx_balance`, `check_strx_withdrawal_eligibility`) is read-only (**no signing wallet, no HITL confirmation**). Moving from viewing status to initiating `stake_trx_to_strx`, `unstake_strx`, or `claim_strx_rewards` crosses into a write action that requires a **configured signing wallet**, parameter/unbonding-period disclosure, and **explicit HITL confirmation** before signing.
+> **Component, wallet & confirmation boundary:** The bundled 9-tool [JustLend Skills](../../ai_support/justlend_skills.md) lite server covers read-only V1 lending queries only and does not expose sTRX tools — hand off to the **Full MCP server** (`@justlend/mcp-server-justlend`). Distinguish **no signing** from **no wallet context**: `get_strx_dashboard` needs no wallet; `get_strx_account`, `get_strx_balance`, and `check_strx_withdrawal_eligibility` need no wallet when `address` is passed explicitly, or require a **configured wallet context** (still no signing, no HITL) when `address` is omitted. Moving from viewing status to initiating `stake_trx_to_strx`, `unstake_strx`, or `claim_strx_rewards` crosses into a write action that requires a **signing wallet**, parameter/unbonding-period disclosure, and **explicit HITL confirmation** before signing.
 
 | Task | MCP tool | Side effect | Wallet & HITL | Notes |
 |------|----------|-------------|---------------|-------|
-| Dashboard / APY / exchange rate | `get_strx_dashboard` | Read-only (Full MCP) | No wallet / no HITL | Staking overview. |
-| User staking account | `get_strx_account`, `get_strx_balance` | Read-only (Full MCP) | No wallet / no HITL | Wallet-specific status. |
-| Withdrawal eligibility | `check_strx_withdrawal_eligibility` | Read-only (Full MCP) | No wallet / no HITL | Pending withdrawal / claim readiness. |
+| Dashboard / APY / exchange rate | `get_strx_dashboard` | Read-only (Full MCP) | No wallet / no HITL | Public protocol overview. |
+| User staking account | `get_strx_account`, `get_strx_balance` | Read-only (Full MCP) | Explicit `address`: no wallet; omitted: wallet context (no signing) / no HITL | Account-specific status. |
+| Withdrawal eligibility | `check_strx_withdrawal_eligibility` | Read-only (Full MCP) | Explicit `address`: no wallet; omitted: wallet context (no signing) / no HITL | Pending withdrawal / claim readiness. |
 | Stake TRX | `stake_trx_to_strx` | On-chain write (Full MCP) | Signing wallet + HITL | Preview rate and fees first. |
 | Unstake sTRX | `unstake_strx` | On-chain write (Full MCP) | Signing wallet + HITL | Explain ~14-day unbonding period before confirming. |
 | Claim rewards / available TRX | `claim_strx_rewards` | On-chain write (Full MCP) | Signing wallet + HITL | Verify claimable amount before confirming. |
