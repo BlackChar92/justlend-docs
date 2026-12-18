@@ -572,6 +572,28 @@ async function repayUSDTExact(amountWithDecimals /* underlying smallest unit */)
 }
 
 // Option B: Repay full outstanding debt using the uint256(-1) sentinel
+async function readLiveBorrowBalance(jTokenAddr, owner) {
+  // `borrowBalanceCurrent(address)` is nonpayable (it accrues interest), so
+  // TronWeb 6.x rejects `.call()`. Use `triggerConstantContract` to simulate
+  // the current debt read-only without signing or broadcasting a transaction.
+  const res = await tronWeb.transactionBuilder.triggerConstantContract(
+    jTokenAddr,
+    'borrowBalanceCurrent(address)',
+    {},
+    [{ type: 'address', value: owner }],
+    owner
+  );
+  if (
+    !res?.result?.result ||
+    res?.transaction?.ret?.[0]?.contractRet === 'REVERT' ||
+    !res?.constant_result?.[0] ||
+    res.constant_result[0].length !== 64
+  ) {
+    throw new Error('failed to simulate borrowBalanceCurrent');
+  }
+  return BigInt('0x' + res.constant_result[0]);
+}
+
 async function repayUSDTFull(approvalCapWithDecimals /* required: must cover live debt + accrued interest */) {
   const owner = tronWeb.defaultAddress.base58;
   if (!owner) throw new Error('tronWeb.defaultAddress not set');
@@ -584,22 +606,36 @@ async function repayUSDTFull(approvalCapWithDecimals /* required: must cover liv
   const MAX_UINT = (2n ** 256n - 1n).toString();
   const cap = BigInt(approvalCapWithDecimals);
 
-  // Pre-flight: read live debt and wallet balance so we do not submit an underfunded
-  // or under-approved full repayment (interest continues accruing every block).
-  const liveDebt = BigInt((await jusdt.borrowBalanceCurrent(owner).call()).toString());
-  if (liveDebt === 0n) {
+  // Pre-flight: simulate live debt and check wallet balance before approving.
+  const initialDebt = await readLiveBorrowBalance(JUSDT, owner);
+  if (initialDebt === 0n) {
     throw new Error('no outstanding USDT debt to repay');
   }
-  const balance = BigInt((await usdt.balanceOf(owner).call()).toString());
-  if (balance < liveDebt) {
-    throw new Error(`insufficient USDT balance: balance=${balance}, liveDebt=${liveDebt}`);
+  const initialBalance = BigInt((await usdt.balanceOf(owner).call()).toString());
+  if (initialBalance < initialDebt) {
+    throw new Error(`insufficient USDT balance: balance=${initialBalance}, liveDebt=${initialDebt}`);
   }
-  if (cap < liveDebt) {
-    throw new Error(`approvalCapWithDecimals (${cap}) is below live debt (${liveDebt}); add headroom for accrued interest`);
+  if (cap < initialDebt) {
+    throw new Error(`approvalCapWithDecimals (${cap}) is below live debt (${initialDebt}); add headroom for accrued interest`);
   }
 
-  // Approve the explicit cap, wait for confirmation, and re-check allowance before repaying.
+  // Approve the explicit cap and wait for on-chain confirmation.
   await safeApprove(usdt, JUSDT, cap.toString());
+
+  // Re-check live debt, wallet balance, and confirmed allowance right before
+  // repaying, because per-block interest continues accruing while approve confirms.
+  const latestDebt = await readLiveBorrowBalance(JUSDT, owner);
+  if (latestDebt === 0n) {
+    throw new Error('no outstanding USDT debt to repay');
+  }
+  const latestBalance = BigInt((await usdt.balanceOf(owner).call()).toString());
+  if (latestBalance < latestDebt) {
+    throw new Error(`insufficient USDT balance after approval: balance=${latestBalance}, liveDebt=${latestDebt}`);
+  }
+  const latestAllowance = BigInt((await usdt.allowance(owner, JUSDT).call()).toString());
+  if (latestAllowance < latestDebt) {
+    throw new Error(`confirmed allowance (${latestAllowance}) is below latest accrued debt (${latestDebt}); increase approval headroom`);
+  }
 
   // Passing MAX_UINT pulls the exact live borrow balance and avoids leaving dust.
   const txId = await jusdt.repayBorrow(MAX_UINT).send({ feeLimit: 200_000_000 });
