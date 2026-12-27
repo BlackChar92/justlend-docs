@@ -69,6 +69,7 @@ const recommendedNodeVersion = (await read('.nvmrc')).trim();
 const nodePrerequisite = `[Node.js](https://nodejs.org/) **${recommendedNodeVersion}** (recommended)`;
 
 const energyPurchase = ['https://energy-api.justlend.org', '`can_fulfill: true`', '`refunded`', '`expectedAmountSun`', '`expectedPayAddress`'];
+const cliCommands = ['31 top-level command groups', '`alerts`'];
 const requiredSnippets = {
   'docs/index.md': ['18 active + 6 legacy = 24', 'justlend-cli', 'justlend-utils-v2'],
   'docs/getting_started/overview.md': ['18 active + 6 legacy = 24'],
@@ -85,12 +86,12 @@ const requiredSnippets = {
     nodePrerequisite,
   ],
   'docs/ai_support/cli_and_sdk.md': [
-    'justlend/justlend-cli', '`1.0.1`', '30 top-level command groups', 'energy purchase history <payer>', 'schemas/output-v1.schema.json', 'justlend/justlend-utils-v2', '--dry-run',
+    'justlend/justlend-cli', '`1.0.1`', ...cliCommands, 'energy purchase history <payer>', 'schemas/output-v1.schema.json', 'justlend/justlend-utils-v2', '--dry-run',
     ...energyPurchase, '`baseUrl`',
     `Recommended Node.js version for the CLI and server-side SDK integrations: **${recommendedNodeVersion}**.`,
   ],
   'docs/llms.txt': ['justlend-cli', 'v1.1.4', 'v1.1.1', 'justlend-utils-v2', '/lend/account?addresses={address}'],
-  'docs/llms-full.txt': ['JustLend CLI — deterministic terminal automation', 'v1.0.1', 'v1.1.4', 'v1.1.1', 'JustLend V2 Utils', ...energyPurchase],
+  'docs/llms-full.txt': ['JustLend CLI — deterministic terminal automation', 'v1.0.1', 'v1.1.4', 'v1.1.1', 'JustLend V2 Utils', ...cliCommands, ...energyPurchase],
   'docs/documents/aidocs/source_of_truth.md': ['JustLend CLI', 'JustLend V2 Utils'],
 };
 for (const [path, snippets] of Object.entries(requiredSnippets)) {

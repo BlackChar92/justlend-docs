@@ -34,7 +34,7 @@ npm link
 justlend --help
 ```
 
-The CLI exposes 30 top-level command groups covering V1 and V2 lending, vaults, account positions, liquidation, sTRX and stUSDT staking, WTRX, energy rental, governance, mining, rewards, history, portfolio analysis, and transaction simulation.
+The [updated CLI](https://github.com/justlend/justlend-cli/pull/4) exposes 31 top-level command groups covering V1 and V2 lending, vaults, account positions, liquidation, sTRX and stUSDT staking, WTRX, energy rental, governance, mining, rewards, history, portfolio analysis, read-only `alerts`, and transaction simulation. Check `justlend --help` for your installed build.
 
 ### Agent contract
 

@@ -503,7 +503,7 @@ Guided prompts ship with the server (14 total): `getting_started`, `supply_asset
 
 Source-installable CLI, version **v1.0.1**. Repo: <https://github.com/justlend/justlend-cli>. It is not currently published to npm: clone the official repository, run `npm ci && npm run build`, then `npm link`.
 
-- 30 top-level command groups cover V1/V2 reads and writes, staking, energy rental, governance, rewards, history, portfolio, and simulation. Nested `energy purchase history <payer>` recovers public in-progress and settled direct-purchase orders.
+- The [updated CLI](https://github.com/justlend/justlend-cli/pull/4) has 31 top-level command groups covering V1/V2 reads and writes, staking, energy rental, governance, rewards, history, portfolio, read-only `alerts`, and simulation. Check `justlend --help` for your installed build. Nested `energy purchase history <payer>` recovers public in-progress and settled direct-purchase orders.
 - Use `--json` and branch on the process exit code for agents and CI. Success is `{ schemaVersion: "1.0.0", success: true, data }`; failure is `{ schemaVersion, success: false, error, code, retryable, hint? }`, including parser/usage failures. Validate with `schemas/output-v1.schema.json`; never scrape human tables.
 - Run `--dry-run --dry-run-owner <address>` before any write; dry-run does not sign or broadcast.
 - `--no-broadcast` signs without sending for supported write commands. Energy direct purchase rejects it because the configured backend controls broadcast; use a quote or `--dry-run` before the explicitly confirmed purchase. Mainnet broadcasts require explicit user intent; never add `--yes` automatically.
