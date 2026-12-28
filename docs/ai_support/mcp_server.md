@@ -199,7 +199,7 @@ export MCP_API_KEY="your_strong_random_secret"
 # export JUSTLEND_ALLOW_UNTRUSTED_HOSTS="1"
 ```
 
-The [updated MCP source](https://github.com/justlend/mcp-server-justlend/pull/37) defaults to `https://energy-api.justlend.org` on mainnet. Check the installed build and any overrides; earlier packages may use a different endpoint. A non-mainnet signer requires a matching custom service. Recovery is bound to the original API URL and provider. Do not move a pending payment to a different endpoint.
+The [updated MCP source](https://github.com/justlend/mcp-server-justlend/pull/37) defaults to `https://energy-api.justlend.org` on mainnet. Check the installed build and any overrides; earlier packages defaulted to `https://tegrow.ablesdxd.link`. A non-mainnet signer requires a matching custom service. Recovery is bound to the original API URL and provider — set `JUSTLEND_ENERGY_API_URL=https://tegrow.ablesdxd.link` only when recovering an outstanding payment created on that legacy endpoint, and do not move a pending payment to a different endpoint.
 
 1. Fetch live limits with `get_energy_purchase_config` and request `quote_energy_purchase`. Require `can_fulfill: true` and a valid transfer address. Stop on a contract payment route or missing payee.
 2. Show the payer, receivers, energy per receiver, duration, exact TRX amount and payment address. Pass the quoted `total_sun` as `expectedAmountSun` and `payment_address` as `expectedPayAddress` to `buy_energy_direct`. Set `confirmPayment=true` only after explicit confirmation of both. Reconfirm if either changes.

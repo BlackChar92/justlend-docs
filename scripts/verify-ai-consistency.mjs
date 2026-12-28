@@ -45,7 +45,6 @@ const textFiles = (await filesUnder('docs/')).filter((url) =>
   /\.(md|txt|json|ya?ml)$/.test(url.pathname) && !url.pathname.endsWith('/CHANGELOG.md'),
 );
 const stalePatterns = [
-  /https:\/\/tegrow\.ablesdxd\.link/i,
   /17 active \+ 6 legacy = 23/,
   /17 of 23 jToken markets/,
   /6 of 23 jToken markets/,
@@ -54,11 +53,27 @@ const stalePatterns = [
   /per market, 22 instances/,
   /\/lend\/account\?address=\{address\}/,
 ];
+const LEGACY_ENERGY_RECOVERY_FILES = new Set([
+  'docs/ai_support/mcp_server.md',
+  'docs/ai_support/cli_and_sdk.md',
+]);
 for (const url of textFiles) {
   const content = await readFile(url, 'utf8');
+  const relPath = relative(new URL('.', ROOT).pathname, url.pathname);
   for (const pattern of stalePatterns) {
     if (pattern.test(content)) {
-      failures.push(`${relative(new URL('.', ROOT).pathname, url.pathname)} contains stale ${pattern}`);
+      failures.push(`${relPath} contains stale ${pattern}`);
+    }
+  }
+  for (const line of content.split('\n')) {
+    if (!/https:\/\/tegrow\.ablesdxd\.link/i.test(line)) continue;
+    const isAllowedLegacyNote =
+      LEGACY_ENERGY_RECOVERY_FILES.has(relPath) &&
+      /legacy/i.test(line) &&
+      /recover/i.test(line) &&
+      !/\bdefaults to\b[^.\n]*tegrow|\bmainnet uses\b[^.\n]*tegrow/i.test(line);
+    if (!isAllowedLegacyNote) {
+      failures.push(`${relPath} contains stale legacy energy host outside recovery migration note`);
     }
   }
 }
