@@ -38,7 +38,7 @@ Chinese query aliases: “查询市场/APY/TVL” maps to market read tools; “
 
 ---
 
-> **Source snapshot:** the catalog below is generated from `@justlend/mcp-server-justlend` **v1.1.4** (published on npm). The `buy_energy_direct` and V2 mining claim descriptions include [source clarifications](https://github.com/justlend/mcp-server-justlend/pull/37). Check your installed package and live `tools/list` for the exact behavior of your deployment.
+> **Source snapshot:** the catalog below is generated from `@justlend/mcp-server-justlend` **v1.1.4** (published on npm). The `buy_energy_direct` and V2 mining claim descriptions include [source updates](https://github.com/justlend/mcp-server-justlend/pull/37). Check your installed package and live `tools/list` for the exact behavior of your deployment.
 
 ## Generated MCP API List — `@justlend/mcp-server-justlend` v1.1.4
 
@@ -1404,7 +1404,7 @@ The envelope version covers `schemaVersion`, `tool`, and `result`, not every nes
 **Claim Moolah Mining Period**
 - **Side effect**: 🔴 On-chain transaction — may move assets or change allowances, collateral membership, votes, or protocol state. Builds a transaction, requires wallet signing, and may broadcast; explicit human confirmation (HITL) is required before execution.
 - **annotations**: idempotent: false · openWorld: true
-- **Description**: Claim a single V2 mining airdrop round via multiClaim() on the V2 merkle distributor. Pass periodKey from get_moolah_pending_mining_periods (preferred) or supply merkleIndex / index / amounts / proof directly. Pre-checks isClaimed() and merkleRoots() on-chain so the wallet does not pay gas for a guaranteed-revert tx. This server supports V2 claims on Nile only; mainnet claims are disabled.
+- **Description**: Claim a single V2 mining airdrop round via multiClaim() on the V2 merkle distributor. Pass periodKey from get_moolah_pending_mining_periods (preferred) or supply merkleIndex / index / amounts / proof directly. Pre-checks isClaimed() and merkleRoots() on-chain so the wallet does not pay gas for a guaranteed-revert tx. Supported on mainnet and Nile.
 - **Output schema**: common structured envelope v1.0.0 (`schemaVersion`, `tool`, `result`)
 
 | Param | Type | Required | Default | Description |
