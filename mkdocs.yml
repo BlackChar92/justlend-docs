@@ -127,6 +127,7 @@ extra_css:
 # skips dotfile directories, which would otherwise 404 /.well-known/security.txt.
 hooks:
       - hooks/copy_dotfiles.py
+      - hooks/material_alternates.py
       - hooks/swagger_ui_assets.py
 
 plugins:

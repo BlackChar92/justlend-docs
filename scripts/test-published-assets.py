@@ -2,6 +2,7 @@
 
 import importlib.util
 import io
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -11,6 +12,28 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("swagger_check", Path(__file__).with_name("verify-swagger-ui.py"))
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
+
+
+class MaterialAlternates(unittest.TestCase):
+    @unittest.skipUnless((check.ROOT / "site").is_dir(), "Run mkdocs build --strict to test the published theme")
+    def test_sitemap_discovery_skips_alternate_formats_but_keeps_languages(self):
+        from bs4 import BeautifulSoup
+
+        site = check.ROOT / "site"
+        page = site / "getting_started/overview/index.html"
+        html = BeautifulSoup(page.read_bytes(), "html.parser")
+        formats = html.select('head link[rel="alternate"][type]')
+        self.assertIn("https://docs.justlend.org/getting_started/overview.md", [link["href"] for link in formats])
+        self.assertTrue({"/llms.txt", "/llms-full.txt"}.issubset(link["href"] for link in formats))
+
+        # Exercise the selector from the actual script this nested page loads.
+        script = html.select_one('script[src*="assets/javascripts/bundle."]')
+        bundle = check.local_asset(site, page, script["src"])
+        selectors = re.findall(r'"(link\[rel=alternate\][^"]*)"', bundle.read_text())
+        self.assertEqual(len(selectors), 1)
+        language = html.new_tag("link", rel="alternate", hreflang="fr", href="/fr/")
+        html.head.append(language)
+        self.assertEqual(html.select(selectors[0]), [language])
 
 
 class PublishedAssets(unittest.TestCase):

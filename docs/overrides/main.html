@@ -95,6 +95,12 @@
   </script>
 {% endblock %}
 
+{% block scripts %}
+  {# Keep the theme's script order and relative URLs, but invalidate cached unpatched JS. #}
+  {% set bundle = config.extra.material_bundle_path %}
+  {{ super() | replace(bundle, bundle ~ "?language-sitemaps=1") }}
+{% endblock %}
+
 {% block content %}
   {{ super() }}
   {% if page.file and page.file.src_uri and page.file.src_uri.endswith('.md') %}
