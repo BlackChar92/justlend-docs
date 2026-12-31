@@ -98,7 +98,12 @@
 {% block scripts %}
   {# Keep the theme's script order and relative URLs, but invalidate cached unpatched JS. #}
   {% set bundle = config.extra.material_bundle_path %}
-  {{ super() | replace(bundle, bundle ~ "?language-sitemaps=1") }}
+  {% if bundle %}
+    {% set src = bundle | url %}
+    {{ super() | replace('src="' ~ src ~ '"', 'src="' ~ src ~ '?language-sitemaps=1"', 1) }}
+  {% else %}
+    {{ super() }}
+  {% endif %}
 {% endblock %}
 
 {% block content %}

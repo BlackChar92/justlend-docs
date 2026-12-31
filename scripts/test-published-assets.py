@@ -7,7 +7,9 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 spec = importlib.util.spec_from_file_location("swagger_check", Path(__file__).with_name("verify-swagger-ui.py"))
 check = importlib.util.module_from_spec(spec)
@@ -15,6 +17,41 @@ spec.loader.exec_module(check)
 
 
 class MaterialAlternates(unittest.TestCase):
+    def test_scripts_remain_intact_without_bundle_metadata(self):
+        from jinja2 import DictLoader, Environment
+        from mkdocs.utils.templates import url_filter
+
+        scripts = '<script src="../../assets/javascripts/bundle.test.min.js"></script><script src="extra.js"></script>'
+        env = Environment(loader=DictLoader({"base.html": "{% block scripts %}" + scripts + "{% endblock %}"}))
+        env.filters["url"] = url_filter
+        template = env.from_string((check.ROOT / "docs/overrides/main.html").read_text(encoding="utf-8"))
+        for extra in ({}, {"material_bundle_path": ""}):
+            with self.subTest(extra=extra):
+                html = template.render(config={"extra": extra}, page=None, base_url="../..")
+                self.assertEqual(html.strip(), scripts)
+
+    def test_hook_rejects_missing_or_ambiguous_bundle_and_selector(self):
+        from material_alternates import on_files
+        from mkdocs.exceptions import ConfigurationError
+
+        source = b'querySelectorAll("link[rel=alternate]");'
+        for case, contents in {
+            "no bundle": [],
+            "two bundles": [source, source],
+            "no selector": [b"other();"],
+            "two selectors": [source + source],
+        }.items():
+            with self.subTest(case=case):
+                config = SimpleNamespace(extra={})
+                files = [
+                    SimpleNamespace(src_uri=f"assets/javascripts/bundle.{i}.min.js", content_bytes=data)
+                    for i, data in enumerate(contents)
+                ]
+                with self.assertRaisesRegex(ConfigurationError, r"docs/overrides/main\.html"):
+                    on_files(files, config=config)
+                self.assertEqual([f.content_bytes for f in files], contents)
+                self.assertNotIn("material_bundle_path", config.extra)
+
     @unittest.skipUnless((check.ROOT / "site").is_dir(), "Run mkdocs build --strict to test the published theme")
     def test_sitemap_discovery_skips_alternate_formats_but_keeps_languages(self):
         from bs4 import BeautifulSoup
@@ -28,8 +65,10 @@ class MaterialAlternates(unittest.TestCase):
 
         # Exercise the selector from the actual script this nested page loads.
         script = html.select_one('script[src*="assets/javascripts/bundle."]')
+        self.assertIsNotNone(script)
+        self.assertEqual(urlsplit(script["src"]).query, "language-sitemaps=1")
         bundle = check.local_asset(site, page, script["src"])
-        selectors = re.findall(r'"(link\[rel=alternate\][^"]*)"', bundle.read_text())
+        selectors = re.findall(r'"(link\[rel=alternate\][^"]*)"', bundle.read_text(encoding="utf-8"))
         self.assertEqual(len(selectors), 1)
         language = html.new_tag("link", rel="alternate", hreflang="fr", href="/fr/")
         html.head.append(language)
